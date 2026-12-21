@@ -61,7 +61,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 #runUps .up .v{grid-area:v;font-size:13px;white-space:nowrap;text-align:right}
 #runUps .up .c{grid-area:c;text-align:right;font-size:15px}
 #runUps .up.no{background:transparent;border-color:var(--line);opacity:1}
-.ups{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:32vh;max-height:32dvh;overflow-y:auto;overscroll-behavior:contain}
+.ups{display:grid;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:32vh;max-height:32dvh;overflow-y:auto;overscroll-behavior:contain}
 .up{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:62px;display:grid;align-content:start;gap:2px;transition:transform .06s}
 .up:active{transform:scale(.97)}
 .up .n{font-size:13px;color:var(--ink);font-weight:600;display:flex;justify-content:space-between;gap:4px}
@@ -85,6 +85,37 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 @media (display-mode:standalone){
   #hud{padding-top:calc(max(10px,env(safe-area-inset-top)) + 40px)}
   .ov{padding-top:calc(max(16px,env(safe-area-inset-top)) + 40px)}
+}
+/* Main menu halves: invisible in portrait, two columns in landscape. */
+.mcol{display:contents}
+/* Landscape on a phone: arena on the left at full height, upgrades in a column on the right,
+   two-column menu. iPhones hide the status bar in landscape, so the standalone top band is dropped here. */
+@media (orientation:landscape) and (max-height:600px){
+  #app{flex-direction:row;max-width:none}
+  #stage{min-height:0;margin-left:env(safe-area-inset-left)}
+  #hud{padding:max(8px,env(safe-area-inset-top)) 12px 0 12px}
+  #ctl{right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:grid;grid-template-areas:"p x" "a s";gap:8px}
+  #bPause{grid-area:p}#bClose{grid-area:x}#bAuto{grid-area:a}#bSpeed{grid-area:s}
+  #abil{left:10px;bottom:max(10px,env(safe-area-inset-bottom));flex-direction:row}
+  #panel{flex:0 0 clamp(260px,36%,380px);display:flex;flex-direction:column;border-top:0;border-left:1px solid var(--line);
+    padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 10px}
+  #runUps{max-height:none;flex:1 1 auto;min-height:0}
+  #runUps .up{grid-template-areas:"n n c" "d v c";grid-template-columns:minmax(0,1fr) minmax(0,max-content) 54px}
+  #runUps .up .v{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+  #runTabs button[data-t]{font-size:clamp(11px,1.7vw,13px);padding:0}
+  .ov{padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .card{padding:14px;gap:10px;width:min(560px,100%)}
+  h2{font-size:26px}
+  #menu .card{width:min(760px,100%);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:stretch}
+  #menu .mcol{display:flex;flex-direction:column;gap:10px;min-height:0}
+  #menu .hero{height:auto;flex:1 1 auto;min-height:90px}
+  #menu .mcol:last-child{justify-content:center}
+  .big{height:46px}.sec{height:42px}
+  .stats div{padding:8px}
+  #shop .card,#rec .card{width:min(820px,100%)}
+  #shop .ups{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #pkOpts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #pick .card{width:min(820px,100%)}
 }
 /* Menus between runs cover the game completely, so the HUD never shows through at the top. */
 body.idle .ov{background:var(--bg)}
@@ -163,6 +194,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
   <button id="upd" hidden></button>
 
   <div class="ov show" id="menu"><div class="card">
+    <div class="mcol">
     <div class="hero"><canvas id="mArt" aria-hidden="true"></canvas><h1>Spire</h1></div>
     <p>Hold the center. Every run makes the next one stronger.</p>
     <div class="stats">
@@ -170,6 +202,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
       <div><b id="mCoins">0</b><span>Coins</span></div>
       <div><b id="mRuns">0</b><span>Runs</span></div>
     </div>
+    </div><div class="mcol">
     <div class="sector">
       <button class="pill" id="sPrev" aria-label="Previous sector">‹</button>
       <div><b id="secName">Nebula</b><span id="secInfo"></span></div>
@@ -182,6 +215,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
     </div>
     <p id="syncNote" style="font-size:13px">No ads. No purchases. Progress saves on this device.</p>
     <p class="ver">Version <span class="vnum"></span></p>
+    </div>
   </div></div>
 
   <div class="ov" id="shop"><div class="card">
@@ -272,7 +306,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.14.0';
+const VERSION='0.15.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -782,7 +816,7 @@ function newRun(){
   run={sec:save.sector,wave:1,waveT:0,spawned:0,quota:0,cash:permSt('start'),lv:{},hp:0,en:[],sh:[],es:[],fx:[],txt:[],rings:[],kills:0,coins:0,bosses:0,dealt:0,
     fireCd:0,pulseCd:5,autoT:0,wp:{},wpn:[],emp:{},mods:{},cs:null,ms:[],orbs:[],bolts:[],booms:[],beams:[],pick:null,eid:0,ang:-Math.PI/2,over:false,shake:0,hurt:0,time:0,ocT:0,ocCd:0,novaCd:0,banner:null,swarm:false};
   run.hp=st('hp');startWave();
-  if(save.runs===0)run.banner={s:'Tap upgrades below to get stronger',life:7,col:'#f3efff',small:true};
+  if(save.runs===0)run.banner={s:innerWidth>innerHeight?'Tap upgrades on the right to get stronger':'Tap upgrades below to get stronger',life:7,col:'#f3efff',small:true};
 }
 function startWave(){
   const R=run;R.waveT=0;R.spawned=0;
@@ -1070,7 +1104,15 @@ function checkMs(){
 const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
 let W=0,H=0,S=1,CX=0,CY=0,DPR=1;
 const stars=Array.from({length:90},()=>({a:Math.random()*6.28,d:Math.random()*1.5,s:Math.random()*1.4+.3,o:Math.random()*.5+.15}));
-function resize(){const r=stage.getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);const top=parseFloat(getComputedStyle($('hud')).paddingTop)||0,ah=H-top;S=Math.max(40,Math.min(W/2-22,ah/2-22));CX=W/2;CY=top+ah/2}
+function resize(){const r=stage.getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);const top=parseFloat(getComputedStyle($('hud')).paddingTop)||0,ah=H-top;
+  CX=W/2;CY=top+ah/2;S=Math.min(W/2-22,ah/2-22);
+  // Landscape: the arena's rim rings must clear the corner controls and the HUD. Try centers from the middle
+  // upward and keep the one that gives the biggest arena.
+  if(innerWidth>innerHeight){const bs=['ctl','abil','hw','hm'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width).map(b=>[b.left-r.left,b.right-r.left,b.top-r.top,b.bottom-r.top]);
+    let best=-1,bc=CY;for(let i=0;i<=20;i++){const cy=top+ah/2-i*ah/80;let s=Math.min(W/2-22,cy-top-22,H-cy-22);
+      for(const[x0,x1,y0,y1]of bs)s=Math.min(s,Math.hypot(Math.max(x0-CX,0,CX-x1),Math.max(y0-cy,0,cy-y1))-26);if(s>best+.5){best=s;bc=cy}}
+    S=best;CY=bc}
+  S=Math.max(40,S)}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 function poly(x,y,r,n,rot){cx.beginPath();for(let i=0;i<n;i++){const a=rot+i*Math.PI*2/n;cx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}cx.closePath()}
 let idleT=0;

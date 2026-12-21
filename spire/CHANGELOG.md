@@ -7,6 +7,12 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.15.0
+
+- **Landscape layout.** Turn your phone sideways and the game now uses the whole screen: the arena sits on the left at full height and the upgrades run down the right side. The arena sizes itself so the buttons in the corners never cover its edge.
+- The main menu splits into two columns in landscape, and the Workshop, weapon picks and Records use the extra width.
+- Workshop cards no longer overlap each other on short screens.
+
 ## 0.14.0
 
 - **Extra weapons matter much more.** They used to get stronger only from the main gun's Damage, so by mid-run the main gun did about 90% of the work. Now they also grow with your Attack speed, Extra barrels and crits. With four weapons they do about half of your damage.

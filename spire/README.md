@@ -171,5 +171,13 @@ which makes runs endless.
   `vx`/`vy`). Homing only comes from the `g_guide` modifier; keep it that way,
   the owner asked for straight shots by default.
 - **HUD (0.10.0):** `#hud` sits inside `#stage`, over the canvas, with the wave in the top left corner and cash and coins in the top right. Its top padding keeps the iOS blur band clear, and `resize` reads that padding. Controls (`#ctl`) and abilities (`#abil`) are columns in the bottom corners, where the round arena leaves room.
+- **Landscape (0.15.0):** one `@media (orientation:landscape) and (max-height:600px)`
+  block in the CSS. `#app` becomes a row: `#stage` on the left, `#panel` as a
+  right-hand column. `#ctl` is a 2×2 grid and `#abil` a row in the bottom
+  corners. In landscape `resize` tries arena centers from the middle upward and
+  keeps the biggest arena whose rim clears `#ctl`, `#abil`, `#hw` and `#hm`. The
+  menu card's two `.mcol` wrappers are `display:contents` in portrait and
+  columns in landscape. The standalone 40px top band is dropped in landscape,
+  since iPhones hide the status bar there. Test 667×375, 844×390 and 932×430.
 - **Closing:** a home-screen web app can't close itself on iOS. The ✕ button
   ends the current run instead.
