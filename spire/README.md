@@ -114,19 +114,23 @@ All difficulty knobs are in `K` (Run state section) plus the per-sector `hm`,
 
 Measure, don't guess: `node spire/tools/sim.js <sector> <coins,...> <runs>`
 spends that many Workshop coins, plays on full auto with auto-abilities and
-random picks, and prints the waves reached. Targets in Nebula (0.9.0):
+random picks, and prints the waves reached. Measured in Nebula (0.16.0):
 
 | Workshop coins | Wave reached |
 |---|---|
-| 0 | ~11–26 (fresh saves die early; Workshop Health fixes it fast) |
-| 100 | ~29–33 |
-| 500 | ~34 |
-| 2,000 | ~41 |
-| 10,000 | ~46 |
+| 0 | ~13–34 (varies a lot) |
+| 100 | ~37–41 |
+| 500 | ~41–46 |
+| 10,000 | ~56–61 |
+| 100,000 | ~70 |
+| 1,000,000 | ~74–81 |
 
-Harder sectors at 10,000 coins (0.14.0): Ember ~39, Deep Tide ~32, Glacier ~26,
-Solar Core ~12–21 (its first boss at wave 10 is a wall). Solar Core reaches ~25
-at about 40,000 coins.
+Solar Core: ~32 at 100,000 coins, ~41 at 1,000,000.
+
+Health growth has knees at waves 10 (`K.hg2`) and 20 (`K.hg3`), damage growth at
+wave 12 (`K.dg2`). Tune them together: slower health growth alone lets runs reach
+waves where one hit kills, which makes deaths sudden. The Cryo radius is a share
+of Range; a small fixed radius did nothing because shapes died outside it.
 
 Weapon share (0.14.0): with four extra weapons, they do about half of all
 damage. Weapons scale with main gun Damage and, through `wfire()`, with fire
@@ -140,6 +144,7 @@ which makes runs endless.
 
 ## Phone gotchas
 
+- **Speed and effects (0.16.0):** the owner plays at 4×. In `step` and `stepWeapons`, game rules use `dt` and anything only for show (particles, bolts, blasts, rings, numbers, banners, flashes) uses `vdt`, which is real time. Keep new effects on `vdt`, or they flicker past at 4×.
 - **Canvas size:** the canvas must stay `width:100%;height:100%` with its
   pixel size set from `devicePixelRatio`, or the tower drifts off center on
   iPhones.

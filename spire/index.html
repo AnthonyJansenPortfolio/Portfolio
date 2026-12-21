@@ -311,7 +311,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.15.2';
+const VERSION='0.16.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -351,7 +351,7 @@ const WEAP={
  tesla:{name:'Tesla coil',col:'#7df9ff',desc:'Lightning that arcs from one shape to the next.'},
  laser:{name:'Laser',col:'#ff4d9a',desc:'A steady beam that heats up the longer it holds one target.'},
  plasma:{name:'Plasma',col:'#c77dff',desc:'Slow orbs that pierce everything and leave shapes burning.'},
- cryo:{name:'Cryo field',col:'#9bdcff',desc:'A freezing aura that slows shapes and makes them take extra damage.'},
+ cryo:{name:'Cryo field',col:'#9bdcff',desc:'A freezing aura that slows shapes and makes them take extra damage. Grows with your Range.'},
  gun:{name:'Main gun',col:'#6ee7c8'},
 };
 const MODS=[
@@ -376,7 +376,7 @@ const MODS=[
  {id:'p_burn',w:'plasma',name:'Searing burn',max:3,d:'+50% burn damage.'},
  {id:'p_cd',w:'plasma',name:'Rapid charge',max:3,d:'Orbs fire 25% faster.'},
  {id:'c_slow',w:'cryo',name:'Deep freeze',max:3,d:'Slows shapes 10% more.'},
- {id:'c_rad',w:'cryo',name:'Wider field',max:3,d:'+25% field radius.'},
+ {id:'c_rad',w:'cryo',name:'Wider field',max:3,d:'+15% field radius.'},
  {id:'c_frost',w:'cryo',name:'Frostbite',max:4,d:'Chilled shapes take 20% more damage.'},
  {id:'c_spike',w:'cryo',name:'Ice spikes',max:4,d:'The field damages every shape inside it.'},
  {id:'g_heavy',w:'gun',name:'Heavy rounds',max:5,d:'+25% main gun damage.'},
@@ -396,7 +396,7 @@ const WS={
  tesla:()=>({dmg:1.3*(1+.4*md('t_dmg')),chain:3+2*md('t_arc'),cd:1.8*.75**md('t_cd'),reach:.24*(1+.5*md('t_reach')),stun:.15*md('t_stun')}),
  laser:()=>({dmg:1*(1+.4*md('l_dmg')),beams:1+md('l_beam'),heat:3+md('l_heat'),ramp:.4*(1+.6*md('l_ramp')),pierce:md('l_pierce')>0}),
  plasma:()=>({dmg:1.2*(1+.4*md('p_dmg')),size:.05*(1+.3*md('p_size')),n:1+md('p_twin'),burn:.4*(1+.5*md('p_burn')),cd:2.2*.75**md('p_cd')}),
- cryo:()=>({slow:Math.min(.55,.25+.1*md('c_slow')),rad:.24*(1+.25*md('c_rad')),frost:.2+.2*md('c_frost'),spike:.5*md('c_spike')}),
+ cryo:()=>({slow:Math.min(.55,.25+.1*md('c_slow')),rad:.6*st('range')*(1+.15*md('c_rad')),frost:.2+.2*md('c_frost'),spike:.5*md('c_spike')}),
 };
 
 // ---------- Sectors ----------
@@ -417,11 +417,11 @@ const SECT=[
   mus:{s:2}},
  {name:'Glacier',blurb:'Shapes circle before they strike. The Prism shatters.',ui:['#0e1726','#172338','#22324f','#34496e'],bg:['#3d5a80','#1f2f4a','#0c1424'],bossBg:'#5a7aa8',ring:'220,240,255',star:'255,255,255',
   col:{sq:'#e63946',tri:'#ffb4a2',pent:'#9d79bc',dia:'#ff7b00',hex:'#f15bb5',mini:'#f28482'},
-  mv:{straight:3,orbit:5,zig:2,spiral:1},bosses:['prism','boss'],hm:130,dm:5.8,cm:4.6,
+  mv:{straight:3,orbit:5,zig:2,spiral:1},bosses:['prism','boss'],hm:130,dm:4.5,cm:4.6,
   mus:{s:3}},
  {name:'Solar Core',blurb:'Every pattern at once. The Eclipse shields itself.',ui:['#140d00','#211600','#33240a','#57401a'],bg:['#6b4a00','#2b1d00','#0d0800'],bossBg:'#8a5a00',ring:'255,220,120',star:'255,240,200',
   col:{sq:'#00f5d4',tri:'#9bf6ff',pent:'#f15bb5',dia:'#00bbf9',hex:'#fee440',mini:'#b8f2e6'},
-  mv:{straight:2,zig:2,spiral:2,orbit:2,dash:2},bosses:['eclipse','summ'],hm:420,dm:10,cm:7.5,
+  mv:{straight:2,zig:2,spiral:2,orbit:2,dash:2},bosses:['eclipse','summ'],hm:420,dm:6,cm:7.5,
   mus:{s:4}},
 ];
 const BOSSNAME={boss:'The Warden',summ:'The Summoner',forge:'The Forge',kraken:'The Kraken',prism:'The Prism',eclipse:'The Eclipse'};
@@ -810,11 +810,11 @@ const TYPES={
 const ecol=e=>TH.col[e.k]||TYPES[e.k].col;
 function pickMove(w){const m=TH.mv,keys=Object.keys(m).filter(k=>k==='straight'||w>=4);let s=keys.reduce((a,k)=>a+m[k],0)*Math.random();for(const k of keys){if((s-=m[k])<0)return k}return'straight'}
 const BSP=.42,TR=.07,WL=20,OC_CD=50,OC_T=8,NOVA_CD=40;
-// Balance knobs: enemy health growth (hg, hg2 after wave 10, hl), enemy damage growth, cash growth, Nova damage and knockback,
+// Balance knobs: enemy health growth (hg, hg2 after wave 10, hg3 after wave 20, hl), enemy damage growth (dg, dg2 after wave 12), cash growth, Nova damage and knockback,
 // weapon damage scale (wd) and how much weapons grow with main gun fire power (wf), boss size (bs) and boss health (bh).
-const K={hg:1.16,hg2:1.305,hl:.06,dg:1.1,cg:1.06,nova:4,nk:.1,oc:2,wd:1,wf:.57,bs:1.5,bh:1.6};
-const hpm=w=>5*K.hg**(Math.min(w,10)-1)*K.hg2**Math.max(0,w-10)*(1+K.hl*(w-1));
-const dmm=w=>1.6*K.dg**(w-1)*(1+.03*(w-1));
+const K={hg:1.16,hg2:1.305,hg3:1.22,hl:.06,dg:1.1,dg2:1.05,cg:1.06,nova:4,nk:.1,oc:2,wd:1,wf:.57,bs:1.5,bh:1.6};
+const hpm=w=>5*K.hg**(Math.min(w,10)-1)*K.hg2**Math.max(0,Math.min(w,20)-10)*K.hg3**Math.max(0,w-20)*(1+K.hl*(w-1));
+const dmm=w=>1.6*K.dg**(Math.min(w,12)-1)*K.dg2**Math.max(0,w-12)*(1+.03*(w-1));
 const cashm=w=>2*K.cg**(w-1)*(1+.1*(w-1));
 
 function newRun(){
@@ -869,7 +869,7 @@ function pickType(w,sw){
 function spawn(k,x,y){
   const T=TYPES[k],w=run.wave,a=Math.random()*Math.PI*2,SE=SECT[run.sec],h=hpm(w)*T.hp*SE.hm*(T.boss?K.bh:1);
   const mv=T.mv||(T.boss||k==='mini'||k==='shard'?'straight':T.ranged?(SE.mv.orbit&&w>=4?'orbit':'straight'):pickMove(w));
-  const e={id:++run.eid,k,x:x??Math.cos(a)*1.06,y:y??Math.sin(a)*1.06,hp:h,mhp:h,spd:T.spd*(1+Math.min(.6,w*.006)),dmg:dmm(w)*T.dmg*SE.dm,r:T.r*(T.boss?K.bs:1),cash:T.cash*cashm(w),atk:.4,fire:1,sum:2.5,rot:Math.random()*6,flash:0,
+  const e={id:++run.eid,k,x:x??Math.cos(a)*1.06,y:y??Math.sin(a)*1.06,hp:h,mhp:h,spd:T.spd*(1+Math.min(.6,w*.006)),dmg:dmm(w)*T.dmg*SE.dm,r:T.r*(T.boss?K.bs:1),cash:T.cash*cashm(w),atk:.4,fire:1,sum:2.5,rot:Math.random()*6,flash:-1,
     mv,dir:Math.random()<.5?-1:1,ph:Math.random()*6.28,orb:T.ranged?.5:.5+Math.random()*.2,ot:T.orbitT||3+Math.random()*4,mt:Math.random()*2,blk:4,shT:0};
   run.en.push(e);return e;
 }
@@ -888,7 +888,7 @@ function hitTower(d,e){
 function hurt(e,d,crit,silent){
   if(e.cold&&run.cs)d*=1+run.cs.frost;
   if(e.shOn)d*=.15;
-  run.dealt+=Math.min(d,Math.max(0,e.hp));e.hp-=d;e.flash=.08;
+  run.dealt+=Math.min(d,Math.max(0,e.hp));e.hp-=d;if(!silent&&e.flash<-.25)e.flash=.08;
   if(!silent)sfx('hit');
   if(save.set.nums&&!silent&&run.txt.length<60)run.txt.push({x:e.x,y:e.y-e.r,v:d,life:.7,crit});
   if(e.hp<=0&&!e.dead){e.dead=true;kill(e)}
@@ -911,7 +911,8 @@ function useNova(){const R=run;if(!R||R.over||paused||R.novaCd>0)return false;R.
   R.en=R.en.filter(e=>!e.dead);return true}
 
 function step(dt){
-  const R=run;R.time+=dt;R.waveT+=dt;
+  // vdt: real seconds. Effects, particles and flashes use it so they stay readable at 4× speed; game rules use dt.
+  const R=run,vdt=dt/(save.set.speed||1);R.time+=dt;R.vt=(R.vt||0)+vdt;R.waveT+=dt;
   // spawning and waves
   while(R.spawned<R.quota&&R.waveT>=R.spawned*(WL*.85/R.quota)){spawn(pickType(R.wave,R.swarm));R.spawned++}
   if(R.waveT>=WL){
@@ -929,7 +930,7 @@ function step(dt){
     // Smoothed velocity, so straight shots can lead moving shapes.
     if(e.lx!==undefined){const k=Math.min(1,dt*8);e.vx=(e.vx||0)+((e.x-e.lx)/dt-(e.vx||0))*k;e.vy=(e.vy||0)+((e.y-e.ly)/dt-(e.vy||0))*k}e.lx=e.x;e.ly=e.y;
     const d=Math.hypot(e.x,e.y),T=TYPES[e.k];
-    e.rot+=dt*(T.boss?.5:1.5);e.flash-=dt;
+    e.rot+=vdt*(T.boss?.5:1.5);e.flash-=vdt;
     e.cold=!!R.wp.cryo&&d<cryoR+e.r;
     if(e.bt>0){e.bt-=dt;hurt(e,e.bd*dt,false,true);if(e.dead)continue}
     if(T.summon){e.sum-=dt;if(e.sum<=0&&R.en.length<140){e.sum=3;for(let i=0;i<2;i++)spawn('sq',e.x+(Math.random()-.5)*.08,e.y+(Math.random()-.5)*.08)}}
@@ -996,13 +997,13 @@ function step(dt){
     if(R.novaCd<=0&&(R.en.filter(e=>Math.hypot(e.x,e.y)<.4).length>=6||R.hp<st('hp')*.35||boss))useNova();
   }
   // effects
-  for(const p of R.fx){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt}
+  const damp=.96**(vdt*60);for(const p of R.fx){p.x+=p.vx*vdt;p.y+=p.vy*vdt;p.vx*=damp;p.vy*=damp;p.life-=vdt}
   R.fx=R.fx.filter(p=>p.life>0);
-  for(const t of R.txt){t.y-=dt*(t.big?.05:.12);t.life-=dt}
+  for(const t of R.txt){t.y-=vdt*(t.big?.05:.12);t.life-=vdt}
   R.txt=R.txt.filter(t=>t.life>0);
-  for(const r of R.rings){r.r+=dt*(r.w?1.1:.7);r.life-=dt}
+  for(const r of R.rings){r.r+=vdt*(r.w?1.1:.7);r.life-=vdt}
   R.rings=R.rings.filter(r=>r.life>0);
-  if(R.banner){R.banner.life-=dt;if(R.banner.life<=0)R.banner=null}
+  if(R.banner){R.banner.life-=vdt;if(R.banner.life<=0)R.banner=null}
   R.shake=Math.max(0,R.shake-dt*3);R.hurt=Math.max(0,R.hurt-dt*2.5);
   // auto-buy
   if(save.set.auto){R.autoT-=dt;if(R.autoT<=0){R.autoT=.25;autoBuy()}}
@@ -1022,7 +1023,7 @@ function explode(x,y,rad,dmg,cl=0){
 const ORB_V=.6,ORB_TURN=2.5;
 const segDist=(px,py,x2,y2)=>{const L=x2*x2+y2*y2||1,t=Math.max(0,Math.min(1,(px*x2+py*y2)/L));return Math.hypot(px-t*x2,py-t*y2)};
 function stepWeapons(dt,range){
-  const R=run,g=gun()*wmul()*wfire(),byId=new Map(R.en.map(e=>[e.id,e]));
+  const R=run,vdt=dt/(save.set.speed||1),g=gun()*wmul()*wfire(),byId=new Map(R.en.map(e=>[e.id,e]));
   R.beams=[];
   for(const w of R.wpn){const s=R.wp[w],P=WS[w]();
     if(w==='missile'){s.cd-=dt;if(s.cd<=0){const c=nearest(8,range+.3);
@@ -1058,8 +1059,8 @@ function stepWeapons(dt,range){
     for(const e of R.en)if(!e.dead&&!o.hit.includes(e.id)&&Math.hypot(e.x-o.x,e.y-o.y)<o.r+e.r){o.hit.push(e.id);e.bd=Math.max(e.bt>0?e.bd:0,o.dmg*o.burn/3);e.bt=3;hurt(e,o.dmg,false,false)}
     if(o.life<=0||Math.hypot(o.x,o.y)>1.2)o.dead=true}
   R.orbs=R.orbs.filter(o=>!o.dead);
-  for(const b of R.bolts)b.life-=dt;R.bolts=R.bolts.filter(b=>b.life>0);
-  for(const b of R.booms)b.life-=dt;R.booms=R.booms.filter(b=>b.life>0);
+  for(const b of R.bolts)b.life-=vdt;R.bolts=R.bolts.filter(b=>b.life>0);
+  for(const b of R.booms)b.life-=vdt;R.booms=R.booms.filter(b=>b.life>0);
 }
 function canMore(u){return lvl(u.id)<cap(u)}
 function addLv(u){run.lv[u.id]=(run.lv[u.id]||0)+1}
@@ -1126,7 +1127,7 @@ function draw(dt){
   const R=run,boss=R&&R.en.some(e=>TYPES[e.k].boss);
   const g=c.createRadialGradient(CX,CY,0,CX,CY,Math.max(W,H)*.7);g.addColorStop(0,boss?TH.bossBg:TH.bg[0]);g.addColorStop(.55,TH.bg[1]);g.addColorStop(1,TH.bg[2]);
   c.fillStyle=g;c.fillRect(0,0,W,H);
-  const t=R?R.time:(idleT+=dt);
+  const t=R?R.vt||0:(idleT+=dt);
   let ox=0,oy=0;if(R&&save.set.shake&&R.shake>0){ox=(Math.random()-.5)*R.shake*10;oy=(Math.random()-.5)*R.shake*10}
   c.translate(ox,oy);
   for(const s of stars){c.fillStyle=`rgba(${TH.star},${s.o})`;const a=s.a+t*.004;c.fillRect(CX+Math.cos(a)*s.d*S,CY+Math.sin(a)*s.d*S,s.s,s.s)}
@@ -1163,7 +1164,8 @@ function draw(dt){
     }
     c.globalCompositeOperation='lighter';
     for(const s of R.es){c.fillStyle=s.big?'#ffa94d':'#ff4d6d';c.beginPath();c.arc(CX+s.x*S,CY+s.y*S,s.big?7:4,0,6.283);c.fill()}
-    for(const s of R.sh){const x=CX+s.x*S,y=CY+s.y*S;c.strokeStyle=s.crit?'rgba(255,207,107,.9)':oc?'rgba(255,230,160,.85)':'rgba(110,231,200,.8)';c.lineWidth=s.crit?4:3;c.beginPath();c.moveTo(x,y);c.lineTo(x-s.vx*14,y-s.vy*14);c.stroke()}
+    const tl=14*(1+(save.set.speed-1)*.4); // longer streaks at high speed, so bullets read as lines instead of dots
+    for(const s of R.sh){const x=CX+s.x*S,y=CY+s.y*S;c.strokeStyle=s.crit?'rgba(255,207,107,.9)':oc?'rgba(255,230,160,.85)':'rgba(110,231,200,.8)';c.lineWidth=s.crit?4:3;c.beginPath();c.moveTo(x,y);c.lineTo(x-s.vx*tl,y-s.vy*tl);c.stroke()}
     for(const p of R.fx){c.globalAlpha=Math.min(1,p.life*2.5);c.fillStyle=p.col;c.fillRect(CX+p.x*S-p.sz/2,CY+p.y*S-p.sz/2,p.sz,p.sz)}
     c.globalAlpha=1;
     for(const b of R.beams){const x=CX+b.x*S,y=CY+b.y*S;c.lineCap='round';
@@ -1181,6 +1183,7 @@ function draw(dt){
     for(const r of R.rings){c.strokeStyle=`rgba(${r.col||'110,231,200'},${Math.min(1,r.life*1.6)})`;c.lineWidth=r.w||4;c.beginPath();c.arc(CX+(r.x||0)*S,CY+(r.y||0)*S,r.r*S,0,6.283);c.stroke()}
     c.globalCompositeOperation='source-over';
   }
+  if(R){const a=R.dang??R.ang,k=R.ang-a;R.dang=a+Math.atan2(Math.sin(k),Math.cos(k))*Math.min(1,dt*18)}
   drawTower(c,t);
   if(R){const hpR=Math.max(0,Math.min(1,R.hp/st('hp'))),col=hpR>.5?'#6ee7c8':hpR>.25?'#ffcf6b':'#ff6b4a',top=-Math.PI/2;
     c.lineCap='round';c.lineWidth=6;c.strokeStyle='rgba(43,35,102,.9)';c.beginPath();c.arc(CX,CY,S+7,0,6.283);c.stroke();
@@ -1200,7 +1203,7 @@ function draw(dt){
   if(R&&R.hurt>0){const v=c.createRadialGradient(CX,CY,Math.min(W,H)*.3,CX,CY,Math.max(W,H)*.75);v.addColorStop(0,'rgba(255,40,60,0)');v.addColorStop(1,`rgba(255,40,60,${R.hurt*.4})`);c.fillStyle=v;c.fillRect(0,0,W,H)}
 }
 function drawTower(c,t){
-  const R=run,r=TR*S,hpR=R?R.hp/st('hp'):1,barrels=R?st('multi'):1,ang=R?R.ang:t*.4,oc=R&&R.ocT>0;
+  const R=run,r=TR*S,hpR=R?R.hp/st('hp'):1,barrels=R?st('multi'):1,ang=R?R.dang??R.ang:t*.4,oc=R&&R.ocT>0;
   c.save();c.translate(CX,CY);
   c.shadowColor=oc?'rgba(255,207,107,.9)':'rgba(110,231,200,.6)';c.shadowBlur=oc?28:18;
   c.fillStyle='#2a2163';c.beginPath();c.arc(0,0,r*1.15,0,6.283);c.fill();c.shadowBlur=0;

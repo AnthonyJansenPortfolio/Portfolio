@@ -7,6 +7,14 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.16.0
+
+- **Cryo field works now.** The field covers 60% of your Range and grows as you upgrade Range. It used to be so small that shapes died before touching it. Wider field now adds 15% per level.
+- **More progress late in a run.** Shapes gain health more slowly after wave 20, so Workshop upgrades take you noticeably further.
+- **Less sudden deaths.** Shape damage grows more slowly after wave 12, and Glacier and Solar Core shapes hit less hard, so your health usually drains over a longer stretch instead of vanishing.
+- **You can see your weapons at 4× speed.** Lightning, explosions, shockwaves, sparks, damage numbers and banners now stay on screen just as long at 4× as at 1×. Only the fight speeds up.
+- Less flicker: shapes no longer flash white nonstop when hit, the tower turns smoothly between targets, and bullets leave longer streaks at high speed.
+
 ## 0.15.2
 
 - Held upright, the arena no longer runs under the buttons. Auto, speed, pause and close now sit in a 2×2 block in the bottom-right corner, and Overcharge and Nova sit side by side in the bottom-left. The arena keeps its full size.
