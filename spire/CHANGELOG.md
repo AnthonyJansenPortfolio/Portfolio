@@ -7,6 +7,15 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.20.0
+
+- **New art everywhere.**
+- **The tower is a real turret:** armored platform, turning gun head with long barrels that recoil, a glowing reactor that shows your health color, and more armor plates as your Damage level goes up.
+- **Every weapon has its own model** mounted on the tower: missile rack, Tesla coil, laser emitter, plasma chamber and ice crystal. Beams, lightning and missiles now come from the weapon itself.
+- **Painted backgrounds** for all five sectors, behind the menus and the arena: a ringed planet, a volcano, sunbeams and tentacles, an aurora over snowy peaks, and a burning sun. Dust, embers, bubbles, snow and sparks drift through them.
+- **Shapes are cut gems,** and bosses are spiked, armored and keep an eye on you.
+- New main menu with the armed tower and a new title. Weapon picks, the Weapons tab, the run summary and the Workshop have icons.
+
 ## 0.19.0
 
 - **Last Stand.** Once per run, the hit that would drop you under 25% health stops there. Everything is thrown back and the tower is shielded for a moment. It never gives health back.

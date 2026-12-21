@@ -106,6 +106,15 @@ headers, in this order:
   going across page updates. All `self.claude` use is optional, so the
   GitHub Pages copy works without it.
 
+## Art (0.20.0)
+
+Everything is painted on canvas in the `Art` section; there are no image files.
+
+- `spireArt(c, r, o)` draws the tower and `weaponArt(c, k, r, t, aim, ev)` each weapon. Both are used in the arena, on the menu and (via `icon`) in the UI. `podPos(w)` is where a weapon sits.
+- `sprite(kind, r, col)` paints a shape once and caches it; `drawEnemy` places it. Bosses rotate, and their eye is drawn on top.
+- `paintScene(k, w, h)` paints a sector background (50-110 ms), cached by `sceneFor`. `menuBg` shows it on `#bgArt` whenever `body.idle`; `draw` uses it under the arena with a dark veil for contrast. `ambient` adds moving particles.
+- A new sector needs an entry in `SCN`, a branch in `paintScene` and colors in `ambient`. A new Workshop upgrade needs an icon path in `UIC`.
+
 ## Feel and run systems (0.19.0)
 
 - **Last Stand** (`lastStand`, `LS_AT`, `LS_T`): once per run (`run.ls`). It caps the hit and shields (`run.inv`); it must never heal.
