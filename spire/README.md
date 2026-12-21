@@ -120,7 +120,7 @@ Everything is painted on canvas in the `Art` section; there are no image files.
 - **Last Stand** (`lastStand`, `LS_AT`, `LS_T`): once per run (`run.ls`). It caps the hit and shields (`run.inv`); it must never heal.
 - **Evolutions** (`EVO`, `EVO_AT`): `choose()` sets `run.evo[w]`; the effects live in `stepWeapons` (main gun: in `step`).
 - **Damage by source:** `hurt` credits `run.src[dsrc]`. Set `dsrc` before dealing damage from anything new, then put it back to `'gun'`. Frostbite's extra damage is credited to Cryo.
-- **Slow motion:** `run.slow` is real seconds at 20% speed. **Rush:** `rushing()` doubles easy waves through `gspd()`.
+- **Slow motion:** `run.slow` is real seconds at 20% speed. **Rush:** `rushing()` doubles easy waves through `gspd()`, on top of the chosen speed. `#bSpeed` only ever shows the chosen speed; the boost shows as "» FAST" next to WAVE.
 - **Death scene:** `endRun(false)` sets `run.endT`; `frame` plays effects with `fxStep` until it runs out, then shows the summary.
 - With the owner's Workshop these add about 2-3 waves in each sector.
 

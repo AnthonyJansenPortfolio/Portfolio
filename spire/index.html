@@ -26,6 +26,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--good);outline-o
 #app{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:680px;margin:0 auto}
 #hud{position:absolute;left:0;right:0;top:0;z-index:1;pointer-events:none;padding:8px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start}
 #hw{display:grid;line-height:1}#hw span{font-size:12px;letter-spacing:.08em;color:var(--mute);font-weight:600}
+/* Marks the automatic double speed. Positioned so it never changes the size of #hw, which the arena fit measures. */
+#hw{position:relative}#hw.fast::after{content:'» FAST';position:absolute;left:46px;top:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--gold);white-space:nowrap}
 #wave{font-weight:700;font-size:30px;white-space:nowrap;line-height:1.05}
 #hm{display:grid;justify-items:end;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 #cash{font-size:20px;line-height:1.15}#coins{font-size:15px}
@@ -333,12 +335,12 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.20.0';
+const VERSION='0.20.1';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 // Game seconds per real second at 1× speed. Game rules count game seconds; anything shown to the player is divided by TS.
-const TS=4,SPEEDS=[1,1.5,2],gspd=()=>Math.max(TS*(save.set.spd||1),rushing()?TS*2:0);
-// Waves below half your best in this sector run at 2× until the tower takes damage. Boss waves never rush.
+const TS=4,SPEEDS=[1,1.5,2],gspd=()=>TS*(save.set.spd||1)*(rushing()?2:1);
+// Waves below half your best in this sector run at twice the chosen speed until the tower takes damage. Boss waves never rush.
 const rushing=()=>!!run&&!run.over&&save.set.rush!==false&&run.wave<Math.floor((save.sb[run.sec]||0)/2)&&run.wave%10!==0&&run.hp>=st('hp')*.999;
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
 const fmt=n=>{if(!isFinite(n))return'∞';const a=Math.abs(n);if(a<1000)return a<10&&a%1>.05?a.toFixed(1):String(Math.floor(a));let i=-1,x=a;while(x>=1000&&i<SUF.length-1){x/=1000;i++}return(x<10?x.toFixed(2):x<100?x.toFixed(1):Math.floor(x))+SUF[i]};
@@ -1552,7 +1554,7 @@ function refreshHud(){
   const R=run;
   if(!R){$('wave').textContent='–';$('cash').textContent='$0';$('coins').textContent='◆'+fmt(save.coins);$('abil').style.display='none';return}
   $('abil').style.display='flex';
-  $('wave').textContent=R.wave;$('bSpeed').textContent=rushing()&&save.set.spd<2?'2× »':save.set.spd+'×';
+  $('wave').textContent=R.wave;$('hw').classList.toggle('fast',rushing());
   $('cash').textContent='$'+fmt(R.cash);$('coins').textContent='◆'+fmt(save.coins+R.coins);
   const m=abMult(),oc=$('bOc'),nv=$('bNova');
   oc.style.setProperty('--p',R.ocT>0?R.ocT/OC_T:1-R.ocCd/(OC_CD*m));oc.classList.toggle('ready',R.ocCd<=0);oc.classList.toggle('live',R.ocT>0);
