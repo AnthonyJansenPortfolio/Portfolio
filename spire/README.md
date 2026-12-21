@@ -143,11 +143,13 @@ which makes runs endless.
 - **Canvas size:** the canvas must stay `width:100%;height:100%` with its
   pixel size set from `devicePixelRatio`, or the tower drifts off center on
   iPhones.
-- **Top blur (iOS home-screen app):** iOS blurs roughly the top 40pt of the
+- **Top blur (iOS home-screen app):** *Since 0.15.2 the band is off* (`--blur:0px`
+  in the standalone media query): the owner changed iPhone settings to stop the
+  blur. Set `--blur` back to `40px` if it returns. History: iOS blurs roughly the top 40pt of the
   app's own area, just below the status bar. The status bar meta tag made no
   difference on the owner's iPhone (screenshots of 0.6.3 and 0.7.2 matched to
   the pixel, so `env(safe-area-inset-top)` is 0 and iOS draws the status bar
-  itself). The fix is an extra 40px of top padding on `#hud` and `.ov` inside
+  itself). The fix was an extra 40px of top padding on `#hud` and `.ov` inside
   `@media (display-mode:standalone)`. The wave counter was blurred at 72–96pt
   from the top of the screen and the health bar was sharp at 101pt.
   Keep `viewport-fit=cover` and the `env(safe-area-inset-*)` padding for other
@@ -176,9 +178,10 @@ which makes runs endless.
 - **HUD (0.10.0):** `#hud` sits inside `#stage`, over the canvas, with the wave in the top left corner and cash and coins in the top right. Its top padding keeps the iOS blur band clear, and `resize` reads that padding. Controls (`#ctl`) and abilities (`#abil`) are columns in the bottom corners, where the round arena leaves room.
 - **Landscape (0.15.0):** one `@media (orientation:landscape) and (max-height:600px)`
   block in the CSS. `#app` becomes a row: `#stage` on the left, `#panel` as a
-  right-hand column. `#ctl` is a 2×2 grid and `#abil` a row in the bottom
-  corners. In landscape `resize` tries arena centers from the middle upward and
-  keeps the biggest arena whose rim clears `#ctl`, `#abil`, `#hw` and `#hm`. The
+  right-hand column.
+- **Arena fit (0.15.2, both orientations):** `#ctl` is a 2×2 grid and `#abil` a
+  row in the bottom corners. `resize` tries arena centers from the middle upward
+  and keeps the biggest arena whose rim clears `#ctl`, `#abil`, `#hw` and `#hm`. The
   menu card's two `.mcol` wrappers are `display:contents` in portrait and
   columns in landscape. The standalone 40px top band is dropped in landscape,
   since iPhones hide the status bar there. On the 16 Pro iOS reserves 62px on

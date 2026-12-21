@@ -34,10 +34,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--good);outline-o
 #cash{color:var(--gold)}#coins{color:var(--good)}
 #stage{position:relative;flex:1 1 auto;min-height:180px;overflow:hidden}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-#ctl{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;z-index:2}
+/* Corner controls: a 2×2 block bottom right, abilities side by side bottom left. resize() keeps the arena rim clear of them. */
+#ctl{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;display:grid;grid-template-areas:"p x" "a s";gap:8px;z-index:2}
+#bPause{grid-area:p}#bClose{grid-area:x}#bAuto{grid-area:a}#bSpeed{grid-area:s}
 #ctl button,.pill{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--line);background:rgba(29,22,69,.85);font-weight:600;font-size:14px}
 #ctl button.on{background:var(--good);color:#0d0a22;border-color:var(--good)}
-#abil{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:10px;display:flex;flex-direction:column-reverse;gap:10px;z-index:2}
+#abil{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:10px;display:flex;gap:10px;z-index:2}
 .ab{--p:1;width:60px;height:60px;border-radius:50%;border:0;padding:3px;background:conic-gradient(var(--c) calc(var(--p)*360deg),rgba(255,255,255,.12) 0);display:grid;place-items:center}
 .ab span{width:100%;height:100%;border-radius:50%;background:#1d1645;display:grid;place-items:center;font-size:12px;font-weight:700;line-height:1.05;text-align:center}
 .ab.ready span{background:var(--c);color:#130d2c}
@@ -80,11 +82,13 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .opt:active{transform:scale(.98)}
 .ov{position:absolute;inset:0;z-index:5;background:rgba(10,7,26,.82);display:none;place-items:center;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .ov.show{display:grid}
-/* Home-screen app on iPhone: iOS blurs the top ~40pt of the app's own area (below the status bar),
-   whatever the status bar setting. Keep that band empty. Measured from the owner's screenshots. */
+/* Home-screen app on iPhone: iOS used to blur the top ~40pt of the app's own area, so 0.7.3 kept a
+   --blur band empty there. The owner changed iPhone settings to turn the blur off (0.15.2), so the band is 0.
+   If the blur comes back, set --blur to 40px. */
 @media (display-mode:standalone){
-  #hud{padding-top:calc(max(10px,env(safe-area-inset-top)) + 40px)}
-  .ov{padding-top:calc(max(16px,env(safe-area-inset-top)) + 40px)}
+  :root{--blur:0px}
+  #hud{padding-top:calc(max(10px,env(safe-area-inset-top)) + var(--blur))}
+  .ov{padding-top:calc(max(16px,env(safe-area-inset-top)) + var(--blur))}
 }
 /* Main menu halves: invisible in portrait, two columns in landscape. */
 .mcol{display:contents}
@@ -95,9 +99,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
   /* iOS reserves 62px on both sides in landscape; the Dynamic Island only reaches about 48px in, so use 14px less. */
   #stage{min-height:0;margin-left:max(0px,calc(env(safe-area-inset-left) - 14px))}
   #hud{padding:max(8px,env(safe-area-inset-top)) 12px 0 12px}
-  #ctl{right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:grid;grid-template-areas:"p x" "a s";gap:8px}
-  #bPause{grid-area:p}#bClose{grid-area:x}#bAuto{grid-area:a}#bSpeed{grid-area:s}
-  #abil{left:10px;bottom:max(10px,env(safe-area-inset-bottom));flex-direction:row}
+  #ctl{right:10px;bottom:max(10px,env(safe-area-inset-bottom))}
+  #abil{left:10px;bottom:max(10px,env(safe-area-inset-bottom))}
   #panel{flex:0 0 clamp(260px,40%,400px);display:flex;flex-direction:column;border-top:0;border-left:1px solid var(--line);
     padding:max(8px,env(safe-area-inset-top)) max(10px,calc(env(safe-area-inset-right) - 14px)) max(8px,env(safe-area-inset-bottom)) 10px}
   #runUps{max-height:none;flex:1 1 auto;min-height:0}
@@ -123,7 +126,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 body.idle .ov{background:var(--bg)}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}
 /* Main menu art: an animated scene with the title over its left side. Fills the room the menu leaves free. */
-.hero{position:relative;height:clamp(96px,calc(100dvh - 556px),210px);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.hero{position:relative;height:clamp(96px,calc(100dvh - 606px),300px);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 .hero h1{position:absolute;left:14px;bottom:8px;text-shadow:0 2px 14px rgba(0,0,0,.6)}
 h1{font-size:52px;line-height:1.05;margin:0;letter-spacing:.02em}
 h2{font-size:32px;line-height:1.05;margin:0}
@@ -308,7 +311,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.15.1';
+const VERSION='0.15.2';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -1108,9 +1111,9 @@ let W=0,H=0,S=1,CX=0,CY=0,DPR=1;
 const stars=Array.from({length:90},()=>({a:Math.random()*6.28,d:Math.random()*1.5,s:Math.random()*1.4+.3,o:Math.random()*.5+.15}));
 function resize(){const r=stage.getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);const top=parseFloat(getComputedStyle($('hud')).paddingTop)||0,ah=H-top;
   CX=W/2;CY=top+ah/2;S=Math.min(W/2-22,ah/2-22);
-  // Landscape: the arena's rim rings must clear the corner controls and the HUD. Try centers from the middle
+  // The arena's rim rings must clear the corner controls and the HUD. Try centers from the middle
   // upward and keep the one that gives the biggest arena.
-  if(innerWidth>innerHeight){const bs=['ctl','abil','hw','hm'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width).map(b=>[b.left-r.left,b.right-r.left,b.top-r.top,b.bottom-r.top]);
+  {const bs=['ctl','abil','hw','hm'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width).map(b=>[b.left-r.left,b.right-r.left,b.top-r.top,b.bottom-r.top]);
     let best=-1,bc=CY;for(let i=0;i<=20;i++){const cy=top+ah/2-i*ah/80;let s=Math.min(W/2-22,cy-top-22,H-cy-22);
       for(const[x0,x1,y0,y1]of bs)s=Math.min(s,Math.hypot(Math.max(x0-CX,0,CX-x1),Math.max(y0-cy,0,cy-y1))-26);if(s>best+.5){best=s;bc=cy}}
     S=best;CY=bc}

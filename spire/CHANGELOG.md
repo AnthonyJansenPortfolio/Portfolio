@@ -7,6 +7,11 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.15.2
+
+- Held upright, the arena no longer runs under the buttons. Auto, speed, pause and close now sit in a 2×2 block in the bottom-right corner, and Overcharge and Nova sit side by side in the bottom-left. The arena keeps its full size.
+- The empty band at the top of the home-screen app is gone (you turned off the iPhone blur in Settings), so the wave counter and the game sit higher.
+
 ## 0.15.1
 
 - Landscape fits the iPhone 16 Pro better: less empty space beside the Dynamic Island, a wider upgrade column with readable tabs, and a bigger arena.
