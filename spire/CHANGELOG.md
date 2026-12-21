@@ -7,6 +7,14 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.21.0
+
+- **Music polish.** Same songs and melodies, smoother sound.
+- The voice, sax and synth leads were rebuilt to be warmer, and no longer blare like an electronic trumpet.
+- Melodies are played with softer and louder notes instead of every note at full volume.
+- Each song now has a short rest after the first chorus, and a different instrument plays the second verse.
+- Guitars are spread left and right, everything sits in a shared room echo, and pads dip slightly with the kick drum.
+
 ## 0.20.1
 
 - Fixed the speed button glitching during easy waves. It now always shows the speed you picked, and tapping it always changes the speed. The automatic boost through easy waves shows as "» FAST" next to the wave counter instead.

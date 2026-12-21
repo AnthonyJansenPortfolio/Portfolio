@@ -335,7 +335,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.20.1';
+const VERSION='0.21.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 // Game seconds per real second at 1× speed. Game rules count game seconds; anything shown to the player is divided by TS.
@@ -522,16 +522,25 @@ function audioInit(){
     AU.mus=c.createGain();AU.sfx=c.createGain();AU.mduck=c.createGain();AU.mus.connect(AU.mduck);AU.mduck.connect(comp);AU.sfx.connect(comp);
     // Music buses: guitar through a soft-clip distortion, lead with a feedback echo.
     AU.gtr=c.createGain();const ws=c.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++)cv[i]=Math.tanh((i/511.5-1)*6);ws.curve=cv;
-    const gl=c.createBiquadFilter();gl.type='lowpass';gl.frequency.value=3200;const go=c.createGain();go.gain.value=.2;AU.gtr.connect(ws);ws.connect(gl);gl.connect(go);go.connect(AU.mus);
-    AU.lead=c.createGain();AU.lead.connect(AU.mus);AU.dly=c.createDelay(1);AU.dly.delayTime.value=.27;
-    const fb=c.createGain();fb.gain.value=.3;const dl=c.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2400;const dsend=c.createGain();dsend.gain.value=.35;
-    AU.lead.connect(dsend);dsend.connect(AU.dly);AU.dly.connect(dl);dl.connect(fb);fb.connect(AU.dly);dl.connect(AU.mus);
+    const fil=(ty,fr,g,q)=>{const b=c.createBiquadFilter();b.type=ty;b.frequency.value=fr;if(g)b.gain.value=g;if(q)b.Q.value=q;return b},gain=v=>{const g=c.createGain();g.gain.value=v;return g},pan=v=>{if(!c.createStereoPanner)return gain(1);const p=c.createStereoPanner();p.pan.value=v;return p},chain=(...n)=>{for(let i=1;i<n.length;i++)n[i-1].connect(n[i])};
+    // Room: a short stereo reverb made from fading noise. Everything sends to AU.rev.
+    const rl=Math.floor(c.sampleRate*1.7),ir=c.createBuffer(2,rl,c.sampleRate);for(let q=0;q<2;q++){const D=ir.getChannelData(q);let lp=0;for(let i=0;i<rl;i++){const x=i/rl;lp+=((Math.random()*2-1)-lp)*(.55-.42*x);D[i]=lp*(1-x)**3.2*(i<c.sampleRate*.012?0:1)}}
+    AU.rev=gain(1);const cvr=c.createConvolver();cvr.buffer=ir;chain(AU.rev,fil('highpass',220),cvr,gain(.9),AU.mus);
+    const send=(n,v)=>chain(n,gain(v),AU.rev);
+    // Guitar: distortion, speaker-like filtering, then doubled left and right a few ms apart to leave the middle free.
+    const gl=gain(.17),gd=c.createDelay(.1);gd.delayTime.value=.017;chain(AU.gtr,ws,fil('highpass',110),fil('lowpass',3000),fil('peaking',1900,-3,1),gl);chain(gl,pan(-.65),AU.mus);chain(gl,gd,pan(.65),AU.mus);send(gl,.12);
+    // Pads, strings and brass breathe with the kick drum (see kick). Keys sit in the room.
+    AU.pad=gain(1);AU.pad.connect(AU.mus);send(AU.pad,.35);AU.keys=gain(1);AU.keys.connect(AU.mus);send(AU.keys,.3);AU.drum=gain(1);AU.drum.connect(AU.mus);send(AU.drum,.05);
+    // Lead: tame the harsh band and level out peaks before it joins the band. This is what keeps it from blaring.
+    AU.lead=gain(1);const lc=c.createDynamicsCompressor();lc.threshold.value=-22;lc.ratio.value=3;lc.attack.value=.01;lc.release.value=.15;const lo=gain(1.05);
+    chain(AU.lead,fil('peaking',2600,-2.5,.8),fil('lowpass',6500),lc,lo,AU.mus);send(lo,.38);
+    AU.dly=c.createDelay(1);AU.dly.delayTime.value=.27;const fb=gain(.3),dl=fil('lowpass',1900);chain(lo,gain(.24),AU.dly,dl,fb,AU.dly);chain(dl,pan(.35),AU.mus);
     const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b;
     const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0);
     audioVol();Music.start();
   }catch(e){}
 }
-function audioVol(){if(!AU.ctx)return;AU.mus.gain.value=save.set.music*.26;AU.sfx.gain.value=save.set.sfx*.7}
+function audioVol(){if(!AU.ctx)return;AU.mus.gain.value=save.set.music*.29;AU.sfx.gain.value=save.set.sfx*.7}
 function tone(f,dur,type,vol,o={}){
   const c=AU.ctx;if(!c||c.state!=='running')return;
   const t=o.at??c.currentTime,os=c.createOscillator(),g=c.createGain();
@@ -584,7 +593,7 @@ function sfx(k,x){
 // SONGS[i] has sections intro, A (verse), B (build-up, ends on a band "kime" hit), C (chorus) and boss. Each section:
 // ch = one chord per bar [semitones above the key, quality], mel = per bar [step, length, semitones above lb] on a 16-step bar,
 // lead = the voice that carries the melody, dbl = an optional second voice [kind, octave shift, volume], p = accompaniment parts.
-// FORM plays intro A B C A B C+ (C+ is the last chorus, one key up). Bosses loop their own section; when a boss falls the song
+// FORM plays intro A B C R A B C+ (C+ is the last chorus, one key up). Bosses loop their own section; when a boss falls the song
 // comes back in at the chorus. Level changes wait for the next bar. Pausing turns the music down; picks leave it alone.
 const midi=n=>440*2**((n-69)/12);
 const pcl=x=>((x%12)+12)%12;
@@ -720,10 +729,14 @@ const SONGS=[
    [[0,2,23],[2,2,26],[4,2,29],[6,2,26],[8,2,23],[10,2,26],[12,2,29],[14,2,32]],[[0,8,31],[8,8,35]]]}},
 ];
 // Menu: a slow koto and shakuhachi piece, in the selected sector's key.
-const MENU={bpm:84,lead:'shaku',lv:.06,p:['koto:8','pad','chime'],ch:[[5,'M7'],[7,'M'],[4,'m7'],[9,'m'],[2,'m7'],[7,'M'],[0,'M'],[0,'M']],mel:[
+const MENU={bpm:84,lead:'shaku',lv:.05,p:['koto:8','pad','chime'],ch:[[5,'M7'],[7,'M'],[4,'m7'],[9,'m'],[2,'m7'],[7,'M'],[0,'M'],[0,'M']],mel:[
  [[0,8,9],[8,4,7],[12,4,4]],[[0,12,2],[12,4,4]],[[0,8,7],[8,4,4],[12,4,2]],[[0,16,0]],
  [[0,8,2],[8,4,4],[12,4,7]],[[0,8,9],[8,8,7]],[[0,8,12],[8,4,9],[12,4,7]],[[0,16,4]]]};
-const FORM=['intro','A','B','C','A','B','C+'];
+// R is a short rest with no melody. ALT is the instrument that takes the verse the second time, so one voice never carries a whole song.
+const FORM=['intro','A','B','C','R','A','B','C+'];
+const ALT=['piano','koto','ep','koto','piano'],REST=[['pad','piano16','bass:long','dr:half'],['koto:8','pad','tk:a','bass:half'],['epc','pad','bass:slap','dr:disco'],['koto:8','pad','chime','bass:long'],['pad','piano16','bass:long','dr:half']];
+for(const[i,S]of SONGS.entries())S.R={lead:'koto',p:REST[i],ch:S.intro.ch,mel:S.intro.ch.map(()=>[])};
+const LEV={intro:.85,A:.8,B:.86,C:1,'C+':1.05,R:0};
 function note(f,dur,type,vol,o){
   const c=AU.ctx,t=o.at,os=c.createOscillator(),g=c.createGain(),a=o.att||.005,r=o.rel||.06;
   os.type=type;os.frequency.value=f;if(o.det)os.detune.value=o.det;
@@ -742,27 +755,33 @@ function voice(k,n,d,v,t,dest){
   const scoop=(os,c0,tt)=>{for(const o of os){o.detune.setValueAtTime(c0,t);o.detune.linearRampToValueAtTime(0,t+tt)}};
   const mix=(o,a)=>{const m=c.createGain();m.gain.value=a;o.connect(m);m.connect(g)};
   switch(k){
-    case'vox':{const o=vOsc(c,'sawtooth',f,t,stop);scoop([o],-70,.07);if(d>.25)vVib(c,t,stop,[o.detune],5.5,20,.18);
-      for(const[ff,q,a]of[[800,5,1],[1250,7,.7],[2600,6,.25]]){const b=vFilt(c,'bandpass',ff,q);o.connect(b);mix(b,a)}
-      vEnv(g,t,.02,v*4.2,.85,end,.12);break}
-    case'synth':{for(const det of[-8,8]){const o=vOsc(c,'sawtooth',f,t,stop,det),b=vFilt(c,'lowpass',3600);o.connect(b);mix(b,1)}vEnv(g,t,.006,v*.9,.75,end,.08);break}
+    // Voice-like: a soft triangle body with a little filtered saw on top, opening up slowly like a vowel.
+    case'vox':{const o=vOsc(c,'sawtooth',f,t,stop),o2=vOsc(c,'triangle',f,t,stop),o3=vOsc(c,'sawtooth',f,t,stop,9);scoop([o,o2],-55,.08);if(d>.25)vVib(c,t,stop,[o.detune,o2.detune],5.2,14,.24);
+      const lp=vFilt(c,'lowpass',900,.5);lp.frequency.setValueAtTime(f*1.6,t);lp.frequency.linearRampToValueAtTime(Math.min(3600,f*5),t+Math.min(.22,d*.7));lp.frequency.setTargetAtTime(f*2,end,.08);
+      const f1=vFilt(c,'peaking',750,1.2);f1.gain.value=5;o.connect(lp);o3.connect(lp);lp.connect(f1);mix(f1,.44);mix(o2,.6);
+      vEnv(g,t,.035,v*1.05,.8,end,.2);break}
+    case'synth':{const lp=vFilt(c,'lowpass',2400,.7);lp.frequency.setValueAtTime(Math.min(3400,f*5),t);lp.frequency.setTargetAtTime(Math.min(1900,f*2.4),t,.12);for(const det of[-9,7])vOsc(c,'sawtooth',f,t,stop,det).connect(lp);mix(lp,.55);mix(vOsc(c,'triangle',f,t,stop),.5);vEnv(g,t,.008,v*1.35,.7,end,.12);break}
     case'shaku':{const o=vOsc(c,'sine',f,t,stop),o2=vOsc(c,'triangle',f,t,stop);scoop([o,o2],-120,.12);if(d>.3)vVib(c,t,stop,[o.detune,o2.detune],4.6,28,.25);
       mix(o,1);mix(o2,.35);const ns=c.createBufferSource();ns.buffer=AU.noise;ns.loop=true;const nb=vFilt(c,'bandpass',f*2,1.5);ns.connect(nb);mix(nb,.25);ns.start(t,Math.random()*.5);ns.stop(stop);
-      vEnv(g,t,.08,v*1.3,.8,end,.25);break}
+      vEnv(g,t,.07,v*1.05,.75,end,.3);break}
     case'sham':{const o=vOsc(c,'sawtooth',f,t,t+.7);o.frequency.setValueAtTime(f*1.035,t);o.frequency.exponentialRampToValueAtTime(f,t+.03);
-      const b=vFilt(c,'bandpass',Math.min(6000,f*3),.9);o.connect(b);mix(b,1);vPluck(g,t,v*4.6,.1);break}
+      const b=vFilt(c,'bandpass',Math.min(3200,f*2.6),.8);o.connect(b);mix(b,1);mix(vOsc(c,'triangle',f,t,t+.7),.3);vPluck(g,t,v*4.6,.14);break}
     case'koto':{for(const[ty,m,a]of[['triangle',1,1],['sine',2,.4],['sine',3,.12]]){const o=vOsc(c,ty,f*m,t,t+2);o.frequency.setValueAtTime(f*m*1.012,t);o.frequency.exponentialRampToValueAtTime(f*m,t+.05);mix(o,a)}
       vPluck(g,t,v,Math.min(.5,.12+d*.5));break}
-    case'piano':{for(const[ty,m,a]of[['triangle',1,1],['sine',2,.35],['sine',4,.08]])mix(vOsc(c,ty,f*m,t,t+2),a);vPluck(g,t,v*(dest===AU.lead?1.5:1),Math.min(.6,.15+d*.4));break}
+    case'piano':{for(const[ty,m,a]of[['triangle',1,1],['sine',2,.35],['sine',4,.08]])mix(vOsc(c,ty,f*m,t,t+2),a);vPluck(g,t,v*(dest===AU.lead?2.1:1),Math.min(.6,.15+d*.4));break}
     case'ep':{mix(vOsc(c,'sine',f,t,t+2.5),1);const o2=vOsc(c,'sine',f*7,t,t+.4),g2=c.createGain();g2.gain.setValueAtTime(.18,t);g2.gain.setTargetAtTime(0,t,.04);o2.connect(g2);g2.connect(g);
       vPluck(g,t,v,Math.min(.9,.2+d*.6));break}
-    case'sax':{const o=vOsc(c,'sawtooth',f,t,stop);scoop([o],-60,.06);if(d>.25)vVib(c,t,stop,[o.detune],5,16,.2);
-      const b=vFilt(c,'bandpass',1100,1.1),l=vFilt(c,'lowpass',2800);o.connect(b);b.connect(l);mix(l,1);vEnv(g,t,.03,v*3,.8,end,.1);break}
+    // Mellow sax: the tone darkens as the note settles, with some breath in the attack.
+    case'sax':{const o=vOsc(c,'sawtooth',f,t,stop),o2=vOsc(c,'triangle',f,t,stop);scoop([o,o2],-45,.07);if(d>.25)vVib(c,t,stop,[o.detune,o2.detune],4.8,13,.26);
+      const l=vFilt(c,'lowpass',1200,.8);l.frequency.setValueAtTime(f*1.5,t);l.frequency.linearRampToValueAtTime(Math.min(3400,f*5.2),t+.07);l.frequency.setTargetAtTime(Math.min(2300,f*3.4),t+.07,.18);o.connect(l);mix(l,.62);mix(o2,.45);
+      const ns=c.createBufferSource(),nb=vFilt(c,'bandpass',1500,.8),ng=c.createGain();ns.buffer=AU.noise;ng.gain.setValueAtTime(.16,t);ng.gain.setTargetAtTime(.02,t,.05);ns.connect(nb);nb.connect(ng);ng.connect(g);ns.start(t,Math.random()*.3);ns.stop(Math.min(stop,t+.6));
+      vEnv(g,t,.045,v*1.05,.78,end,.18);break}
     case'bell':{mix(vOsc(c,'sine',f*2,t,t+2.5),1);mix(vOsc(c,'sine',f*5.4,t,t+.6),.25);vPluck(g,t,v,.6);break}
   }
 }
-function kick(t,D){tone(130,.16,'sine',.45,{at:t,to:44,dest:D});noise(.012,.06,'highpass',2500,{at:t,dest:D})}
-function snare(t,v,D){noise(.15,v,'bandpass',1900,{at:t,q:.7,dest:D});tone(210,.08,'triangle',v*.7,{at:t,to:150,dest:D})}
+function kick(t,D){tone(150,.2,'sine',.46,{at:t,to:46,dest:AU.drum});noise(.01,.05,'highpass',3000,{at:t,dest:AU.drum});
+  const g=AU.pad.gain;g.setTargetAtTime(.6,t,.008);g.setTargetAtTime(1,t+.05,.09)}
+function snare(t,v,D){noise(.16,v*.85,'bandpass',1700,{at:t,q:.6,dest:AU.drum});noise(.07,v*.3,'highpass',4500,{at:t,dest:AU.drum});tone(205,.1,'triangle',v*.8,{at:t,to:145,dest:AU.drum});if(v>.12)noise(.05,v*.35,'bandpass',1800,{at:t,dest:AU.rev})}
 function taiko(t,big,D){if(big){tone(96,.7,'sine',.5,{at:t,to:52,dest:D});noise(.2,.12,'lowpass',700,{at:t,to:150,dest:D})}else noise(.05,.08,'bandpass',3000,{at:t,q:2,dest:D})}
 const Music={on:false,step:0,next:0,level:0,duck:false,dk:false,cur:-1,sec:0,bar:0,
   start(){if(this.on)return;this.on=true;this.next=AU.ctx.currentTime+.1;setInterval(()=>this.tick(),25)},
@@ -781,7 +800,10 @@ const Music={on:false,step:0,next:0,level:0,duck:false,dk:false,cur:-1,sec:0,bar
     }
     const SG=this.sect(),L=this.cur,lb=L?this.song().lb:60+pcl(this.song().lb),tr=L===1&&FORM[this.sec]==='C+'?1:0,
       [cr,cq]=SG.ch[this.bar],root=pcl(lb)+cr+tr,ch=CQ[cq].map(i=>pcl(i+root)),last=this.bar===SG.ch.length-1,D=AU.mus;
-    for(const[st,len,n]of SG.mel[this.bar])if(st===s){voice(SG.lead,lb+n+tr,len*sp,SG.lv||.1,t,AU.lead);if(SG.dbl)voice(SG.dbl[0],lb+n+tr+SG.dbl[1],len*sp,SG.dbl[2],t,AU.lead)}
+    const sn=FORM[this.sec],si=L?TH.mus.s:0,ld=L===1&&this.sec===5&&sn==='A'?ALT[si]:SG.lead,lvl0=(SG.lv||.1)*(L===1?LEV[sn]:L===2?.9:1);
+    // Notes are played, not typed: beats are stressed, offbeats lighter, phrases swell toward the middle, with small random differences.
+    for(const[st,len,n]of SG.mel[this.bar])if(st===s){const vel=lvl0*(st%8===0?1:st%4===0?.92:st%2===0?.82:.74)*(.9+.14*Math.sin(Math.PI*((this.bar%4)+s/16)/4))*(.95+Math.random()*.1),at=t+Math.random()*.007;
+      voice(ld,lb+n+tr,len*sp*(len>2?.94:.88),vel,at,AU.lead);if(SG.dbl)voice(SG.dbl[0],lb+n+tr+SG.dbl[1],len*sp*.9,SG.dbl[2]*vel*9,at,AU.lead)}
     const g=52+pcl(root-4),pw=[g,g+7,g+12],b=g-12;
     if(SG.kime&&last){ // the whole band hits together three times, then a snare run into the chorus
       if(s===0||s===3||s===6){for(const n of pw)note(midi(n),sp*1.6,'sawtooth',.12,{at:t,dest:AU.gtr,rel:.05});note(midi(b),sp*1.6,'sawtooth',.11,{at:t,dest:D,lp:700});kick(t,D);noise(.9,.06,'highpass',5000,{at:t,dest:D})}
@@ -794,7 +816,7 @@ const Music={on:false,step:0,next:0,level:0,duck:false,dk:false,cur:-1,sec:0,bar
       case'gtr':{const hit=(d,lp,ns=pw)=>{for(const n of ns)note(midi(n),d,'sawtooth',.12,{at:t,dest:AU.gtr,lp,rel:.04})};
         if(a==='ring'){if(s===0||s===8)hit(sp*8)}else if(a==='open'){if(s%2===0)hit(sp*1.8)}else if(a==='chug'){if(s%2===0)hit(sp*1.1,1400)}
         else if(a==='cut'){if(s%4===2)hit(sp*.6,2400)}else if(a==='chug16')hit(sp*.7,s%4?1100:1800,[pw[0],pw[1]]);break}
-      case'bass':{const B=(n,d,lp=700)=>note(midi(n),d,'sawtooth',.11,{at:t,dest:D,lp,rel:.03});
+      case'bass':{const B=(n,d,lp=700)=>{note(midi(n),d,'sawtooth',.085,{at:t,dest:D,lp:lp*.85,rel:.04});note(midi(n),d,'sine',.05,{at:t,dest:D,rel:.04})};
         if(a==='8'){if(s%2===0)B(b,sp*1.6)}else if(a==='oct'){if(s%2===0)B(b+(s%4===2?12:0),sp*1.6)}
         else if(a==='slap'){const pop=s===3||s===13;if('x..x..x.x.x..x.x'[s]==='x')B(b+(pop?12:0),sp*1.2,pop?2200:900)}
         else if(a==='long'){if(s===0)note(midi(b),sp*14,'triangle',.16,{at:t,dest:D,rel:.2});else if(s===10||s===14)B(b,sp*1.5,500)}
@@ -802,18 +824,18 @@ const Music={on:false,step:0,next:0,level:0,duck:false,dk:false,cur:-1,sec:0,bar
       case'dr':{const P=DR[a],fill=last&&s>=12;
         if(P.k[s]==='x')kick(t,D);
         if(P.s[s]==='x'||fill)snare(t,fill&&P.s[s]!=='x'?.09:.15,D);
-        if(P.h[s]==='x')noise(.03,.03,'highpass',8000,{at:t,dest:D});
-        if(P.o&&P.o[s]==='x')noise(.14,.035,'highpass',7000,{at:t,dest:D});break}
-      case'crash':if(s===0&&this.bar%4===0)noise(1.4,.07,'highpass',5000,{at:t,dest:D});break;
+        if(P.h[s]==='x')noise(.03,(s%4===0?.026:s%2===0?.02:.013)*(.9+Math.random()*.2),'highpass',8500,{at:t,dest:AU.drum});
+        if(P.o&&P.o[s]==='x')noise(.12,.024,'highpass',7500,{at:t,dest:AU.drum});break}
+      case'crash':if(s===0&&this.bar%4===0)noise(1.6,.045,'highpass',5500,{at:t,dest:AU.drum});break;
       case'tk':{const c=TK[a][s];if(c==='x')taiko(t,1,D);else if(c==='k')taiko(t,0,D);break}
-      case'piano16':voice('piano',72+up([0,1,2,3,4,5,4,3,0,1,2,3,4,5,4,3][s]),sp*1.5,.04,t,D);break;
-      case'pstab':if('x..x..x...x..x..'[s]==='x')for(const x of ch)voice('piano',60+x,sp*1.2,.035,t,D);break;
-      case'epc':if('..x..x....x..x..'[s]==='x')for(const x of ch)voice('ep',60+x,sp*2.5,.05,t,D);break;
-      case'koto':{const st=a==='16'?1:2;if(s%st===0)voice('koto',64+up([0,1,2,3,4,3,2,1][(s/st)%8]),sp*2,.06,t,D);break}
-      case'pad':if(s===0)for(const x of ch)for(const det of[-6,6])note(midi(60+x),16*sp,'sawtooth',.014,{at:t,att:.3,det,lp:1100,dest:D,sus:.8});break;
-      case'str':if(s===0)for(const x of ch)for(const det of[-9,9])note(midi(72+x),16*sp,'sawtooth',.01,{at:t,att:.5,det,lp:2400,dest:D,sus:.9});break;
-      case'brass':if(s===0||s===6||s===14)for(const x of ch)for(const det of[-7,7])note(midi(60+x),sp*1.4,'sawtooth',.02,{at:t,dest:D,lp:2600,det,rel:.06});break;
-      case'chime':if(s===0&&this.bar%2===0||s===10&&this.bar%2===1)voice('bell',72+ch[this.bar%len],1,.05,t,D);break;
+      case'piano16':voice('piano',72+up([0,1,2,3,4,5,4,3,0,1,2,3,4,5,4,3][s]),sp*1.5,.04,t,AU.keys);break;
+      case'pstab':if('x..x..x...x..x..'[s]==='x')for(const x of ch)voice('piano',60+x,sp*1.2,.035,t,AU.keys);break;
+      case'epc':if('..x..x....x..x..'[s]==='x')for(const x of ch)voice('ep',60+x,sp*2.5,.05,t,AU.keys);break;
+      case'koto':{const st=a==='16'?1:2;if(s%st===0)voice('koto',64+up([0,1,2,3,4,3,2,1][(s/st)%8]),sp*2,.06,t,AU.keys);break}
+      case'pad':if(s===0)for(const x of ch)for(const det of[-6,6])note(midi(60+x),16*sp,'sawtooth',.019,{at:t,att:.3,det,lp:1100,dest:AU.pad,sus:.8});break;
+      case'str':if(s===0)for(const x of ch)for(const det of[-9,9])note(midi(72+x),16*sp,'sawtooth',.013,{at:t,att:.5,det,lp:2400,dest:AU.pad,sus:.9});break;
+      case'brass':if(s===0||s===6||s===14)for(const x of ch)for(const det of[-7,7])note(midi(60+x),sp*1.4,'sawtooth',.02,{at:t,dest:AU.pad,lp:1700,det,rel:.1});break;
+      case'chime':if(s===0&&this.bar%2===0||s===10&&this.bar%2===1)voice('bell',72+ch[this.bar%len],1,.05,t,AU.keys);break;
     }
   }
 };
