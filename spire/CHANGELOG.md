@@ -7,6 +7,19 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.12.0
+
+- Every sector now has its own song, with its own melody, chords, scale and instruments:
+  - **Nebula:** anime-opening J-pop rock with a voice-like lead and fast piano runs.
+  - **Ember Rift:** Japanese-style rock with a shamisen lead, shakuhachi, taiko drums and heavy guitar.
+  - **Deep Tide:** 80s Japanese city pop with electric piano, slap bass, a sax lead and brass.
+  - **Glacier:** koto and shakuhachi over a slow electronic beat.
+  - **Solar Core:** a fast song with a rapid-fire lead and piano riffs. Its last chorus jumps up a key.
+- Each sector has its own boss theme.
+- Songs build up to the chorus with a band hit, and play through twice before starting over. The last chorus goes up a key.
+- The music now keeps playing at full volume while you pick a weapon. Pausing turns it down instead of cutting the band out.
+- The menu has its own slow koto and shakuhachi piece.
+
 ## 0.11.0
 
 - New music: an original instrumental J-rock song for each sector, with guitar, bass, drums, piano and a lead melody. Each song has an intro, verse, build-up and chorus.

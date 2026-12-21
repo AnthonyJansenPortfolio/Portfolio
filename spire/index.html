@@ -268,7 +268,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.11.0';
+const VERSION='0.12.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -360,23 +360,23 @@ const SECT=[
  {name:'Nebula',blurb:'Where it all starts.',ui:['#140f2e','#1d1645','#2a2163','#3b3278'],bg:['#2a1f63','#181238','#0c0920'],bossBg:'#3a1a5a',ring:'160,140,255',star:'220,210,255',
   col:{sq:'#ff6b4a',tri:'#ffcf6b',pent:'#c77dff',dia:'#4cc9f0',hex:'#ff8fab',mini:'#ffb199'},
   mv:{straight:8,zig:2,spiral:1},bosses:['boss','summ'],hm:1,dm:1,cm:1,
-  mus:{key:2,bpm:168,lead:'square',dr:'rock',dist:1}},
+  mus:{s:0}},
  {name:'Ember Rift',blurb:'Shapes rush in bursts. The Forge hurls fire.',ui:['#1a0907','#2a110c','#3d1a12','#5c2a1d'],bg:['#5a1e10','#2a0e0a','#120605'],bossBg:'#7a1a08',ring:'255,140,90',star:'255,190,140',
   col:{sq:'#ffd166',tri:'#fff3b0',pent:'#ff7b54',dia:'#ffb703',hex:'#f4a261',mini:'#ffe0a3'},
   mv:{straight:5,dash:5,zig:2},bosses:['forge','boss'],hm:4,dm:1.8,cm:1.7,
-  mus:{key:7,bpm:182,lead:'sawtooth',dr:'rock',dist:2}},
+  mus:{s:1}},
  {name:'Deep Tide',blurb:'Currents pull shapes into spirals. The Kraken circles.',ui:['#061a26','#0b2738','#12384f','#1d5270'],bg:['#0f4a5c','#0a2a3d','#04121c'],bossBg:'#0d5c6e',ring:'120,220,255',star:'170,230,255',
   col:{sq:'#ff8fa3',tri:'#ffd6a5',pent:'#9b8cff',dia:'#fdffb6',hex:'#ffadad',mini:'#ffc6d0'},
   mv:{straight:3,spiral:6,zig:2},bosses:['kraken','summ'],hm:16,dm:3.2,cm:2.8,
-  mus:{key:5,bpm:150,lead:'triangle',dr:'half',dist:.6}},
+  mus:{s:2}},
  {name:'Glacier',blurb:'Shapes circle before they strike. The Prism shatters.',ui:['#0e1726','#172338','#22324f','#34496e'],bg:['#3d5a80','#1f2f4a','#0c1424'],bossBg:'#5a7aa8',ring:'220,240,255',star:'255,255,255',
   col:{sq:'#e63946',tri:'#ffb4a2',pent:'#9d79bc',dia:'#ff7b00',hex:'#f15bb5',mini:'#f28482'},
   mv:{straight:3,orbit:5,zig:2,spiral:1},bosses:['prism','boss'],hm:64,dm:5.8,cm:4.6,
-  mus:{key:0,bpm:160,lead:'bell',dr:'four',dist:.7}},
+  mus:{s:3}},
  {name:'Solar Core',blurb:'Every pattern at once. The Eclipse shields itself.',ui:['#140d00','#211600','#33240a','#57401a'],bg:['#6b4a00','#2b1d00','#0d0800'],bossBg:'#8a5a00',ring:'255,220,120',star:'255,240,200',
   col:{sq:'#00f5d4',tri:'#9bf6ff',pent:'#f15bb5',dia:'#00bbf9',hex:'#fee440',mini:'#b8f2e6'},
   mv:{straight:2,zig:2,spiral:2,orbit:2,dash:2},bosses:['eclipse','summ'],hm:256,dm:10,cm:7.5,
-  mus:{key:4,bpm:190,lead:'sawtooth',dr:'four',dist:2}},
+  mus:{s:4}},
 ];
 const BOSSNAME={boss:'The Warden',summ:'The Summoner',forge:'The Forge',kraken:'The Kraken',prism:'The Prism',eclipse:'The Eclipse'};
 const unlocked=k=>k===0||(save.sb[k-1]||0)>=UNLOCK;
@@ -434,7 +434,7 @@ function audioInit(){
     if(AU.ctx){if(AU.ctx.state!=='running')AU.ctx.resume();return}
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     const c=AU.ctx=new AC(),comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(c.destination);
-    AU.mus=c.createGain();AU.sfx=c.createGain();AU.mus.connect(comp);AU.sfx.connect(comp);
+    AU.mus=c.createGain();AU.sfx=c.createGain();AU.mduck=c.createGain();AU.mus.connect(AU.mduck);AU.mduck.connect(comp);AU.sfx.connect(comp);
     // Music buses: guitar through a soft-clip distortion, lead with a feedback echo.
     AU.gtr=c.createGain();const ws=c.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++)cv[i]=Math.tanh((i/511.5-1)*6);ws.curve=cv;
     const gl=c.createBiquadFilter();gl.type='lowpass';gl.frequency.value=3200;const go=c.createGain();go.gain.value=.2;AU.gtr.connect(ws);ws.connect(gl);gl.connect(go);go.connect(AU.mus);
@@ -495,67 +495,150 @@ function sfx(k,x){
     case'coin':tone(1318,.08,'square',.04,{lp:3000});tone(1760,.18,'square',.04,{at:now+.07,lp:3000});break;
   }
 }
-// Music: original instrumental J-rock, composed here and played live by the synth (no audio files).
-// Each sector's song is intro → verse (A) → pre-chorus (B) → chorus (C), looping. Bosses get their own loop;
-// the menu plays a soft piano chorus. Melodies are [step, length, semitones above the key] on a 16-step bar.
-// Changes of level wait for the next bar. During picks and pauses the song keeps its place but drops to lead and chords.
+// Music: five original instrumental songs, one per sector, composed here and played live by the synth (no audio files).
+// SONGS[i] has sections intro, A (verse), B (build-up, ends on a band "kime" hit), C (chorus) and boss. Each section:
+// ch = one chord per bar [semitones above the key, quality], mel = per bar [step, length, semitones above lb] on a 16-step bar,
+// lead = the voice that carries the melody, dbl = an optional second voice [kind, octave shift, volume], p = accompaniment parts.
+// FORM plays intro A B C A B C+ (C+ is the last chorus, one key up). Bosses loop their own section; when a boss falls the song
+// comes back in at the chorus. Level changes wait for the next bar. Pausing turns the music down; picks leave it alone.
 const midi=n=>440*2**((n-69)/12);
+const pcl=x=>((x%12)+12)%12;
 const CQ={M:[0,4,7],m:[0,3,7],7:[0,4,7,10],M7:[0,4,7,11],m7:[0,3,7,10]};
-const SONG={
- intro:{ch:[[9,'m'],[5,'M'],[7,'M'],[7,'M']],mel:[
-  [[0,2,16],[2,2,14],[4,2,12],[6,2,14],[8,4,16],[12,2,19],[14,2,16]],
-  [[0,2,17],[2,2,16],[4,2,14],[6,2,12],[8,8,12]],
-  [[0,2,14],[2,2,12],[4,2,11],[6,2,12],[8,4,14],[12,4,19]],
-  [[0,12,19]]]},
- A:{ch:[[9,'m'],[7,'M'],[5,'M'],[7,'M'],[9,'m'],[7,'M'],[5,'M'],[4,'7']],mel:[
-  [[2,2,4],[4,2,4],[6,2,7],[8,2,9],[10,2,7],[12,4,4]],
-  [[2,2,2],[4,2,2],[6,2,4],[8,4,7],[12,4,2]],
-  [[2,2,0],[4,2,0],[6,2,2],[8,2,4],[10,2,5],[12,4,4]],
-  [[0,8,2],[10,2,-1],[12,2,2],[14,2,4]],
-  [[2,2,4],[4,2,4],[6,2,7],[8,2,9],[10,2,12],[12,4,11]],
-  [[2,2,11],[4,2,9],[6,2,7],[8,4,9],[12,4,7]],
-  [[0,2,5],[2,2,4],[4,2,5],[6,2,9],[8,4,12],[12,4,9]],
-  [[0,6,8],[6,2,11],[8,8,4]]]},
- B:{ch:[[5,'M7'],[7,'M'],[4,'m7'],[9,'m'],[2,'m7'],[4,'m7'],[5,'M'],[7,'M']],mel:[
-  [[0,4,5],[4,4,9],[8,8,12]],
-  [[0,4,11],[4,4,7],[8,8,14]],
-  [[0,4,11],[4,4,7],[8,4,4],[12,4,7]],
-  [[0,8,9],[8,4,12],[12,4,16]],
-  [[0,4,17],[4,4,14],[8,8,9]],
-  [[0,4,16],[4,4,11],[8,8,7]],
-  [[0,4,9],[4,2,12],[6,2,14],[8,4,16],[12,4,17]],
-  [[0,8,14],[8,4,11],[12,2,7],[14,2,7]]]},
- C:{ch:[[5,'M7'],[7,'7'],[4,'m7'],[9,'m'],[2,'m7'],[7,'7'],[0,'M'],[4,'7']],mel:[
-  [[0,3,9],[3,3,12],[6,2,12],[8,4,14],[12,2,12],[14,2,16]],
-  [[0,6,14],[6,2,12],[8,2,11],[10,2,12],[12,4,14]],
-  [[0,3,11],[3,3,7],[6,2,11],[8,4,12],[12,2,11],[14,2,9]],
-  [[0,8,9],[8,2,7],[10,2,9],[12,2,12],[14,2,16]],
-  [[0,3,17],[3,3,16],[6,2,14],[8,4,14],[12,2,12],[14,2,14]],
-  [[0,4,16],[4,4,14],[8,2,12],[10,2,11],[12,4,7]],
-  [[0,6,12],[6,2,11],[8,8,12]],
-  [[0,4,11],[4,4,8],[8,4,11],[12,4,14]]]},
- boss:{ch:[[9,'m'],[9,'m'],[5,'M'],[7,'M'],[9,'m'],[9,'m'],[2,'m'],[4,'7']],mel:[
-  [[0,2,21],[2,1,21],[3,1,20],[4,2,21],[6,2,16],[8,2,17],[10,2,16],[12,2,14],[14,2,12]],
-  [[0,4,11],[4,2,12],[6,2,14],[8,6,16],[14,2,12]],
-  [[0,2,17],[2,2,16],[4,2,17],[6,2,21],[8,4,24],[12,4,21]],
-  [[0,2,19],[2,2,17],[4,2,19],[6,2,23],[8,8,26]],
-  [[0,2,21],[2,1,21],[3,1,20],[4,2,21],[6,2,16],[8,2,17],[10,2,16],[12,2,14],[14,2,12]],
-  [[0,4,12],[4,2,11],[6,2,9],[8,6,9],[14,2,12]],
-  [[0,2,14],[2,2,17],[4,2,21],[6,2,17],[8,2,14],[10,2,17],[12,4,21]],
-  [[0,4,20],[4,4,23],[8,4,26],[12,4,20]]]},
-};
-SONG.menu=SONG.C;
-const FORM=['intro','A','B','C'];
-// Drum patterns, one character per 16th: x = hit.
 const DR={
  rock:{k:'x.....x.x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},
  rockC:{k:'x..x....x.x.....',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx'},
- four:{k:'x...x...x...x...',s:'....x.......x...',h:'..x...x...x...x.',open:1},
- fourC:{k:'x...x...x...x...',s:'....x.......x..x',h:'xxxxxxxxxxxxxxxx'},
+ fourC:{k:'x...x...x...x...',s:'....x.......x..x',h:'x.x.x.x.x.x.x.x.',o:'..x...x...x...x.'},
  half:{k:'x.........x.....',s:'........x.......',h:'x.x.x.x.x.x.x.x.'},
- halfC:{k:'x.....x...x.....',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},
+ disco:{k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',o:'..x...x...x...x.'},
+ discoC:{k:'x...x...x...x...',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx',o:'..x...x...x...x.'},
+ trap:{k:'x......x..x.....',s:'........x.......',h:'x.x.x.x.x.x.xxxx'},
+ trapC:{k:'x.....x.x.x.....',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx'},
  boss:{k:'x.x.x.x.x.x.x.x.',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},
 };
+const TK={intro:'x.......x...x.x.',a:'x.......k...k...',c:'x...k...x...k.k.',boss:'x..x..x.x.k.x.k.'};
+const SONGS=[
+ // 0 Nebula: anime opening J-pop rock, yonanuki melody, voice-like synth lead, piano runs.
+ {lb:62,bpm:172,dist:1,
+  intro:{lead:'synth',p:['gtr:ring','bass:8','dr:rockC','crash','piano16'],ch:[[5,'M7'],[7,'M'],[4,'m7'],[9,'m']],mel:[
+   [[0,2,16],[2,2,19],[4,2,21],[6,2,19],[8,2,16],[10,2,14],[12,4,16]],[[0,2,14],[2,2,16],[4,2,19],[6,2,16],[8,4,14],[12,4,12]],
+   [[0,2,11],[2,2,12],[4,2,14],[6,2,16],[8,4,19],[12,2,16],[14,2,19]],[[0,8,21],[8,2,19],[10,2,21],[12,4,24]]]},
+  A:{lead:'vox',p:['gtr:cut','bass:8','dr:rock','pstab'],ch:[[0,'M'],[7,'M'],[9,'m'],[4,'m'],[5,'M'],[0,'M'],[2,'m7'],[7,'M']],mel:[
+   [[0,2,4],[2,2,4],[4,2,2],[6,4,4],[10,2,7],[12,4,4]],[[0,2,2],[2,2,2],[4,2,0],[6,4,2],[10,2,4],[12,4,2]],
+   [[0,2,0],[2,2,0],[4,2,-3],[6,4,0],[10,2,2],[12,4,4]],[[0,6,4],[6,2,7],[8,8,7]],
+   [[0,2,9],[2,2,9],[4,2,7],[6,4,9],[10,2,12],[12,4,9]],[[0,2,7],[2,2,4],[4,2,7],[6,4,9],[10,2,7],[12,4,4]],
+   [[0,2,2],[2,2,4],[4,2,5],[6,2,4],[8,4,2],[12,4,0]],[[0,8,2],[8,4,-5],[12,4,2]]]},
+  B:{lead:'vox',kime:1,p:['gtr:open','bass:8','dr:rock','pad'],ch:[[5,'M'],[7,'M'],[4,'m'],[9,'m'],[5,'M'],[7,'M'],[5,'M'],[7,'M']],mel:[
+   [[0,4,9],[4,4,7],[8,4,9],[12,4,12]],[[0,8,14],[8,4,12],[12,4,11]],[[0,4,7],[4,4,11],[8,4,14],[12,4,16]],[[0,12,16],[12,2,14],[14,2,12]],
+   [[0,4,9],[4,4,12],[8,4,17],[12,4,16]],[[0,4,14],[4,4,12],[8,8,14]],[[0,2,12],[2,2,14],[4,2,16],[6,2,17],[8,8,19]],[[0,2,19],[3,2,19],[6,2,19]]]},
+  C:{lead:'vox',dbl:['synth',-12,.05],p:['gtr:ring','bass:oct','dr:fourC','crash','piano16','str'],ch:[[5,'M7'],[7,'M'],[4,'m7'],[9,'m'],[5,'M7'],[7,'M'],[0,'M'],[0,'M']],mel:[
+   [[0,3,16],[3,3,19],[6,2,21],[8,4,19],[12,2,16],[14,2,19]],[[0,6,21],[6,2,19],[8,2,16],[10,2,14],[12,4,16]],
+   [[0,3,14],[3,3,16],[6,2,19],[8,4,16],[12,2,14],[14,2,12]],[[0,10,14],[10,2,12],[12,2,14],[14,2,16]],
+   [[0,3,16],[3,3,19],[6,2,21],[8,4,24],[12,2,21],[14,2,19]],[[0,6,21],[6,2,19],[8,4,21],[12,4,23]],
+   [[0,12,24],[12,2,21],[14,2,19]],[[0,4,21],[4,4,19],[8,8,16]]]},
+  boss:{lead:'synth',p:['gtr:chug16','bass:8','dr:boss','crash','pad'],ch:[[9,'m'],[5,'M'],[7,'M'],[4,'7'],[9,'m'],[5,'M'],[7,'M'],[4,'7']],mel:[
+   [[0,1,21],[1,1,21],[2,2,19],[4,2,21],[6,2,24],[8,2,21],[10,2,19],[12,2,16],[14,2,19]],[[0,2,17],[2,2,16],[4,2,14],[6,2,12],[8,4,14],[12,4,17]],
+   [[0,2,19],[2,2,17],[4,2,19],[6,2,21],[8,4,23],[12,4,19]],[[0,4,20],[4,4,23],[8,4,26],[12,4,28]],
+   [[0,1,21],[1,1,21],[2,2,19],[4,2,21],[6,2,24],[8,2,21],[10,2,19],[12,2,16],[14,2,19]],[[0,2,17],[2,2,19],[4,2,21],[6,2,24],[8,8,26]],
+   [[0,2,19],[2,2,17],[4,2,19],[6,2,21],[8,4,23],[12,4,19]],[[0,8,28],[8,8,20]]]}},
+ // 1 Ember Rift: wa-rock, miyako-bushi scale, shamisen lead, shakuhachi build-up, taiko.
+ {lb:52,bpm:184,dist:1.3,
+  intro:{lead:'sham',p:['tk:intro','gtr:ring','bass:8','crash'],ch:[[0,'m'],[1,'M'],[0,'m'],[1,'M']],mel:[
+   [[0,1,12],[1,1,13],[2,2,12],[4,2,7],[6,2,8],[8,1,7],[9,1,8],[10,2,7],[12,2,5],[14,2,7]],[[0,4,13],[4,2,12],[6,2,8],[8,4,13],[12,4,17]],
+   [[0,1,12],[1,1,13],[2,2,12],[4,2,7],[6,2,8],[8,1,7],[9,1,8],[10,2,7],[12,2,5],[14,2,7]],[[0,2,17],[2,2,13],[4,2,17],[6,2,20],[8,8,19]]]},
+  A:{lead:'sham',p:['gtr:chug','bass:8','dr:rock','tk:a'],ch:[[0,'m'],[0,'m'],[5,'m'],[5,'m'],[8,'M'],[10,'M'],[1,'M'],[1,'M']],mel:[
+   [[0,2,12],[2,2,13],[4,2,17],[6,2,19],[8,4,20],[12,4,19]],[[0,2,17],[2,2,19],[4,2,17],[6,2,13],[8,8,12]],
+   [[0,2,17],[2,2,20],[4,2,24],[6,2,20],[8,4,17],[12,4,20]],[[0,2,19],[2,2,20],[4,2,19],[6,2,17],[8,8,13]],
+   [[0,2,20],[2,2,24],[4,2,27],[6,2,24],[8,4,20],[12,4,24]],[[0,2,22],[2,2,26],[4,2,29],[6,2,26],[8,4,22],[12,4,26]],
+   [[0,4,25],[4,4,24],[8,4,20],[12,4,17]],[[0,8,13],[8,4,17],[12,4,19]]]},
+  B:{lead:'shaku',kime:1,p:['koto:8','pad','dr:half','bass:half'],ch:[[8,'M'],[10,'M'],[0,'m'],[0,'m'],[8,'M'],[10,'M'],[7,'7'],[7,'7']],mel:[
+   [[0,8,12],[8,8,15]],[[0,8,14],[8,4,17],[12,4,14]],[[0,12,12],[12,4,7]],[[0,8,8],[8,8,7]],
+   [[0,8,15],[8,8,20]],[[0,8,19],[8,4,17],[12,4,22]],[[0,12,19],[12,4,20]],[[0,2,23],[3,2,23],[6,2,23]]]},
+  C:{lead:'vox',dbl:['sham',12,.05],p:['gtr:ring','bass:oct','dr:rockC','tk:c','crash'],ch:[[0,'m'],[8,'M'],[10,'M'],[0,'m'],[5,'m'],[1,'M'],[7,'7'],[0,'m']],mel:[
+   [[0,3,19],[3,3,20],[6,2,19],[8,4,24],[12,2,20],[14,2,19]],[[0,6,20],[6,2,19],[8,4,15],[12,4,20]],
+   [[0,3,22],[3,3,19],[6,2,17],[8,4,14],[12,4,17]],[[0,10,19],[10,2,17],[12,2,19],[14,2,20]],
+   [[0,3,24],[3,3,20],[6,2,17],[8,4,20],[12,4,24]],[[0,6,25],[6,2,24],[8,4,20],[12,4,17]],
+   [[0,4,23],[4,4,19],[8,4,23],[12,4,26]],[[0,12,24],[12,4,19]]]},
+  boss:{lead:'sham',dbl:['sham',-12,.06],p:['tk:boss','gtr:chug16','dr:boss','bass:8','crash'],ch:[[0,'m'],[1,'M'],[0,'m'],[1,'M'],[5,'m'],[1,'M'],[7,'7'],[7,'7']],mel:[
+   [[0,1,12],[1,1,12],[2,1,13],[3,1,12],[4,2,7],[6,2,8],[8,1,12],[9,1,12],[10,1,13],[11,1,12],[12,2,17],[14,2,13]],[[0,2,13],[2,2,17],[4,2,20],[6,2,17],[8,4,13],[12,4,12]],
+   [[0,1,12],[1,1,12],[2,1,13],[3,1,12],[4,2,7],[6,2,8],[8,1,12],[9,1,12],[10,1,13],[11,1,12],[12,2,17],[14,2,13]],[[0,2,20],[2,2,17],[4,2,13],[6,2,12],[8,8,13]],
+   [[0,2,17],[2,2,20],[4,2,24],[6,2,20],[8,4,17],[12,4,20]],[[0,2,25],[2,2,24],[4,2,20],[6,2,17],[8,8,13]],
+   [[0,2,19],[2,2,23],[4,2,26],[6,2,23],[8,4,19],[12,4,23]],[[0,8,26],[8,8,19]]]}},
+ // 2 Deep Tide: city pop, IVM7-III7-vim7 progression, electric piano, slap bass, sax-like lead, brass.
+ {lb:53,bpm:112,dist:.5,
+  intro:{lead:'ep',lv:.07,p:['dr:disco','bass:slap','str'],ch:[[5,'M7'],[4,'7'],[9,'m7'],[7,'m7']],mel:[
+   [[2,2,16],[4,2,14],[6,4,12],[12,2,9],[14,2,12]],[[0,4,11],[4,2,8],[6,2,11],[8,8,14]],
+   [[2,2,12],[4,2,11],[6,4,9],[12,2,7],[14,2,9]],[[0,4,10],[4,4,7],[8,8,5]]]},
+  A:{lead:'sax',p:['epc','bass:slap','dr:disco','chime'],ch:[[5,'M7'],[4,'7'],[9,'m7'],[7,'m7'],[5,'M7'],[4,'7'],[9,'m7'],[0,'7']],mel:[
+   [[2,2,4],[4,2,7],[6,2,9],[8,6,11],[14,2,9]],[[0,4,8],[4,2,7],[6,2,4],[8,8,4]],
+   [[2,2,0],[4,2,4],[6,2,7],[8,6,12],[14,2,11]],[[0,4,10],[4,4,7],[8,8,3]],
+   [[2,2,4],[4,2,7],[6,2,9],[8,4,11],[12,2,12],[14,2,14]],[[0,6,16],[6,2,14],[8,4,11],[12,4,8]],
+   [[2,2,9],[4,2,12],[6,2,16],[8,4,14],[12,4,12]],[[0,12,10],[12,4,7]]]},
+  B:{lead:'sax',kime:1,p:['str','epc','bass:8','dr:disco'],ch:[[2,'m7'],[4,'m7'],[5,'M7'],[7,'7'],[2,'m7'],[4,'m7'],[5,'M7'],[7,'7']],mel:[
+   [[0,4,9],[4,4,12],[8,8,14]],[[0,4,11],[4,4,14],[8,8,16]],[[0,4,12],[4,4,16],[8,8,19]],[[0,12,17],[12,4,14]],
+   [[0,4,9],[4,4,12],[8,8,17]],[[0,4,16],[4,4,19],[8,8,23]],[[0,8,21],[8,8,19]],[[0,2,17],[3,2,17],[6,2,17]]]},
+  C:{lead:'sax',dbl:['ep',12,.04],p:['brass','epc','bass:slap','dr:discoC','str','crash'],ch:[[5,'M7'],[4,'7'],[9,'m7'],[7,'m7'],[5,'M7'],[4,'7'],[9,'m7'],[0,'7']],mel:[
+   [[0,3,16],[3,3,16],[6,2,14],[8,4,16],[12,4,19]],[[0,6,20],[6,2,19],[8,4,16],[12,4,14]],
+   [[0,3,12],[3,3,12],[6,2,14],[8,4,16],[12,4,12]],[[0,8,14],[8,4,10],[12,4,7]],
+   [[0,3,16],[3,3,16],[6,2,14],[8,4,16],[12,4,21]],[[0,6,23],[6,2,21],[8,4,20],[12,4,16]],
+   [[0,4,19],[4,4,16],[8,4,12],[12,4,9]],[[0,12,10],[12,4,12]]]},
+  boss:{lead:'sax',p:['brass','bass:slap','dr:discoC','gtr:cut','crash'],ch:[[9,'m7'],[9,'m7'],[2,'7'],[2,'7'],[9,'m7'],[9,'m7'],[4,'7'],[4,'7']],mel:[
+   [[0,2,21],[3,1,19],[4,2,21],[6,2,24],[10,2,21],[12,4,19]],[[0,2,16],[3,1,19],[4,2,16],[6,2,14],[8,8,12]],
+   [[0,2,18],[3,1,21],[4,2,24],[6,2,26],[10,2,24],[12,4,21]],[[0,4,18],[4,4,14],[8,8,12]],
+   [[0,2,21],[3,1,19],[4,2,21],[6,2,24],[10,2,21],[12,4,19]],[[0,2,16],[3,1,19],[4,2,16],[6,2,14],[8,8,12]],
+   [[0,2,20],[3,1,23],[4,2,26],[6,2,28],[10,2,26],[12,4,23]],[[0,8,20],[8,8,16]]]}},
+ // 3 Glacier: koto and shakuhachi over a half-time electronic beat, hirajoshi scale.
+ {lb:57,bpm:140,dist:.7,
+  intro:{lead:'koto',p:['chime','pad','tk:intro'],ch:[[0,'m'],[8,'M'],[0,'m'],[7,'m']],mel:[
+   [[0,2,12],[2,2,14],[4,2,15],[6,2,19],[8,2,20],[10,2,19],[12,4,15]],[[0,2,20],[2,2,19],[4,2,15],[6,2,14],[8,8,12]],
+   [[0,2,12],[2,2,14],[4,2,15],[6,2,19],[8,2,24],[10,2,20],[12,4,19]],[[0,4,14],[4,4,15],[8,8,19]]]},
+  A:{lead:'shaku',p:['koto:8','dr:trap','bass:long'],ch:[[0,'m'],[0,'m'],[8,'M'],[8,'M'],[5,'m'],[5,'m'],[7,'m'],[7,'m']],mel:[
+   [[0,8,19],[8,4,20],[12,4,19]],[[0,12,15],[12,4,14]],[[0,8,12],[8,4,15],[12,4,19]],[[0,16,20]],
+   [[0,8,20],[8,4,24],[12,4,20]],[[0,12,19],[12,4,15]],[[0,8,14],[8,4,15],[12,4,19]],[[0,16,14]]]},
+  B:{lead:'shaku',kime:1,p:['koto:16','tk:c','pad','bass:long','dr:trap'],ch:[[8,'M'],[7,'m'],[5,'m'],[7,'m'],[8,'M'],[7,'m'],[5,'m'],[7,'7']],mel:[
+   [[0,4,12],[4,4,15],[8,8,20]],[[0,4,19],[4,4,15],[8,8,14]],[[0,4,12],[4,4,15],[8,4,17],[12,4,20]],[[0,16,19]],
+   [[0,4,20],[4,4,24],[8,8,27]],[[0,4,26],[4,4,22],[8,8,19]],[[0,4,20],[4,4,17],[8,8,15]],[[0,2,14],[3,2,14],[6,2,14]]]},
+  C:{lead:'vox',dbl:['koto',12,.05],p:['gtr:ring','dr:trapC','tk:c','bass:8','str','crash'],ch:[[0,'m'],[8,'M'],[3,'M'],[10,'M'],[5,'m'],[8,'M'],[7,'m'],[0,'m']],mel:[
+   [[0,4,15],[4,2,14],[6,2,12],[8,4,15],[12,4,19]],[[0,8,20],[8,4,19],[12,4,15]],
+   [[0,4,19],[4,2,22],[6,2,19],[8,4,15],[12,4,14]],[[0,8,14],[8,4,15],[12,4,17]],
+   [[0,4,20],[4,2,19],[6,2,17],[8,4,20],[12,4,24]],[[0,8,24],[8,4,20],[12,4,27]],
+   [[0,4,26],[4,4,22],[8,8,19]],[[0,12,24],[12,4,19]]]},
+  boss:{lead:'koto',lv:.11,dbl:['koto',-12,.06],p:['tk:boss','dr:boss','bass:8','gtr:chug16','crash'],ch:[[0,'m'],[1,'M'],[0,'m'],[1,'M'],[8,'M'],[7,'m'],[1,'M'],[7,'m']],mel:[
+   [[0,2,12],[2,2,15],[4,2,19],[6,2,20],[8,2,19],[10,2,15],[12,2,14],[14,2,15]],[[0,2,13],[2,2,17],[4,2,20],[6,2,25],[8,8,24]],
+   [[0,2,12],[2,2,15],[4,2,19],[6,2,20],[8,2,19],[10,2,15],[12,2,14],[14,2,15]],[[0,2,25],[2,2,24],[4,2,20],[6,2,17],[8,8,13]],
+   [[0,2,20],[2,2,24],[4,2,27],[6,2,24],[8,4,20],[12,4,24]],[[0,2,19],[2,2,22],[4,2,26],[6,2,22],[8,8,19]],
+   [[0,2,25],[2,2,20],[4,2,17],[6,2,13],[8,8,12]],[[0,8,14],[8,8,19]]]}},
+ // 4 Solar Core: fast minor-key Vocaloid-style song, rapid melody, piano riffs, last chorus a key up.
+ {lb:49,bpm:200,dist:2,
+  intro:{lead:'piano',lv:.09,p:['gtr:ring','bass:8','dr:rockC','crash'],ch:[[0,'m'],[8,'M'],[10,'M'],[7,'7']],mel:[
+   [[0,1,24],[1,1,22],[2,1,20],[3,1,19],[4,2,20],[6,2,15],[8,1,24],[9,1,22],[10,1,20],[11,1,19],[12,2,20],[14,2,12]],
+   [[0,1,20],[1,1,19],[2,1,17],[3,1,15],[4,2,17],[6,2,12],[8,4,15],[12,4,20]],
+   [[0,1,22],[1,1,20],[2,1,19],[3,1,17],[4,2,19],[6,2,14],[8,4,17],[12,4,22]],[[0,2,23],[2,2,19],[4,2,17],[6,2,14],[8,8,11]]]},
+  A:{lead:'vox',p:['pstab','gtr:cut','bass:8','dr:rock'],ch:[[0,'m'],[0,'m'],[8,'M'],[8,'M'],[5,'m'],[7,'7'],[0,'m'],[7,'7']],mel:[
+   [[0,1,12],[1,1,12],[2,1,12],[3,1,15],[4,2,14],[6,2,12],[8,1,12],[9,1,12],[10,1,15],[11,1,17],[12,4,15]],[[0,1,14],[1,1,14],[2,1,12],[3,1,10],[4,4,12],[10,2,7],[12,4,8]],
+   [[0,1,12],[1,1,12],[2,1,12],[3,1,15],[4,2,17],[6,2,15],[8,1,15],[9,1,17],[10,1,19],[11,1,20],[12,4,19]],[[0,2,17],[2,2,15],[4,4,12],[12,4,15]],
+   [[0,1,17],[1,1,17],[2,1,17],[3,1,20],[4,2,19],[6,2,17],[8,2,15],[10,2,17],[12,4,20]],[[0,2,19],[2,2,17],[4,2,19],[6,2,23],[8,8,26]],
+   [[0,2,24],[2,2,22],[4,2,20],[6,2,19],[8,4,15],[12,4,12]],[[0,8,14],[8,4,11],[12,4,14]]]},
+  B:{lead:'vox',kime:1,p:['pad','piano16','dr:rock','bass:oct'],ch:[[8,'M'],[10,'M'],[3,'M'],[0,'m'],[8,'M'],[10,'M'],[7,'7'],[7,'7']],mel:[
+   [[0,4,15],[4,4,20],[8,8,24]],[[0,4,22],[4,4,17],[8,8,14]],[[0,4,19],[4,4,22],[8,4,27],[12,4,26]],[[0,12,24],[12,4,19]],
+   [[0,4,20],[4,4,24],[8,8,27]],[[0,4,26],[4,4,22],[8,8,29]],[[0,8,31],[8,8,26]],[[0,2,23],[3,2,23],[6,2,23]]]},
+  C:{lead:'vox',dbl:['synth',-12,.05],p:['gtr:ring','piano16','bass:oct','dr:fourC','crash','str'],ch:[[8,'M'],[10,'M'],[7,'m7'],[0,'m'],[5,'m'],[7,'7'],[8,'M'],[7,'7']],mel:[
+   [[0,2,27],[2,2,27],[4,2,26],[6,2,24],[8,4,27],[12,2,26],[14,2,24]],[[0,6,26],[6,2,22],[8,4,24],[12,4,26]],
+   [[0,2,22],[2,2,22],[4,2,24],[6,2,26],[8,4,22],[12,2,19],[14,2,22]],[[0,10,24],[10,2,22],[12,2,24],[14,2,27]],
+   [[0,2,29],[2,2,29],[4,2,27],[6,2,24],[8,4,29],[12,2,27],[14,2,26]],[[0,6,26],[6,2,23],[8,4,26],[12,4,29]],
+   [[0,4,27],[4,4,24],[8,4,27],[12,4,32]],[[0,8,31],[8,4,26],[12,4,23]]]},
+  boss:{lead:'vox',dbl:['piano',0,.06],p:['piano16','gtr:chug16','dr:boss','bass:8','crash'],ch:[[0,'m'],[0,'m'],[1,'M'],[1,'M'],[0,'m'],[0,'m'],[7,'7'],[7,'7']],mel:[
+   [[0,1,24],[1,1,24],[2,1,23],[3,1,24],[4,1,27],[5,1,24],[6,1,23],[7,1,24],[8,2,19],[10,2,20],[12,2,19],[14,2,15]],
+   [[0,1,24],[1,1,24],[2,1,23],[3,1,24],[4,1,27],[5,1,24],[6,1,23],[7,1,24],[8,4,31],[12,4,27]],
+   [[0,1,25],[1,1,25],[2,1,24],[3,1,25],[4,1,29],[5,1,25],[6,1,24],[7,1,25],[8,2,20],[10,2,22],[12,2,20],[14,2,17]],[[0,4,25],[4,4,29],[8,8,32]],
+   [[0,1,24],[1,1,24],[2,1,23],[3,1,24],[4,1,27],[5,1,24],[6,1,23],[7,1,24],[8,2,19],[10,2,20],[12,2,19],[14,2,15]],
+   [[0,1,24],[1,1,24],[2,1,23],[3,1,24],[4,1,27],[5,1,24],[6,1,23],[7,1,24],[8,4,31],[12,4,27]],
+   [[0,2,23],[2,2,26],[4,2,29],[6,2,26],[8,2,23],[10,2,26],[12,2,29],[14,2,32]],[[0,8,31],[8,8,35]]]}},
+];
+// Menu: a slow koto and shakuhachi piece, in the selected sector's key.
+const MENU={bpm:84,lead:'shaku',lv:.06,p:['koto:8','pad','chime'],ch:[[5,'M7'],[7,'M'],[4,'m7'],[9,'m'],[2,'m7'],[7,'M'],[0,'M'],[0,'M']],mel:[
+ [[0,8,9],[8,4,7],[12,4,4]],[[0,12,2],[12,4,4]],[[0,8,7],[8,4,4],[12,4,2]],[[0,16,0]],
+ [[0,8,2],[8,4,4],[12,4,7]],[[0,8,9],[8,8,7]],[[0,8,12],[8,4,9],[12,4,7]],[[0,16,4]]]};
+const FORM=['intro','A','B','C','A','B','C+'];
 function note(f,dur,type,vol,o){
   const c=AU.ctx,t=o.at,os=c.createOscillator(),g=c.createGain(),a=o.att||.005,r=o.rel||.06;
   os.type=type;os.frequency.value=f;if(o.det)os.detune.value=o.det;
@@ -563,45 +646,90 @@ function note(f,dur,type,vol,o){
   let n=os;if(o.lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=o.lp;os.connect(fl);n=fl}
   n.connect(g);g.connect(o.dest);os.start(t);os.stop(t+dur+r+.05);
 }
-const ARP=[0,1,2,1,0,2,1,2,0,1,2,1,2,1,0,1];
-const Music={on:false,step:0,next:0,level:0,duck:false,cur:-1,sec:0,bar:0,
+// Synth voices. Lead voices scoop into the note and add vibrato on long notes, like a singer or a wind player.
+function vOsc(c,type,f,t,stop,det){const o=c.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;o.start(t);o.stop(stop);return o}
+function vFilt(c,type,f,q){const b=c.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;return b}
+function vVib(c,t,stop,params,rate,depth,delay){const o=vOsc(c,'sine',rate,t,stop),g=c.createGain();g.gain.setValueAtTime(0,t+delay);g.gain.linearRampToValueAtTime(depth,t+delay+.2);o.connect(g);for(const p of params)g.connect(p)}
+function vEnv(g,t,a,v,sus,end,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setTargetAtTime(v*sus,t+a,.1);g.gain.setTargetAtTime(0,end,rel/3)}
+function vPluck(g,t,v,tau){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.setTargetAtTime(0,t+.003,tau)}
+function voice(k,n,d,v,t,dest){
+  const c=AU.ctx,f=midi(n),g=c.createGain(),end=t+d,stop=end+.7;g.connect(dest);
+  const scoop=(os,c0,tt)=>{for(const o of os){o.detune.setValueAtTime(c0,t);o.detune.linearRampToValueAtTime(0,t+tt)}};
+  const mix=(o,a)=>{const m=c.createGain();m.gain.value=a;o.connect(m);m.connect(g)};
+  switch(k){
+    case'vox':{const o=vOsc(c,'sawtooth',f,t,stop);scoop([o],-70,.07);if(d>.25)vVib(c,t,stop,[o.detune],5.5,20,.18);
+      for(const[ff,q,a]of[[800,5,1],[1250,7,.7],[2600,6,.25]]){const b=vFilt(c,'bandpass',ff,q);o.connect(b);mix(b,a)}
+      vEnv(g,t,.02,v*4.2,.85,end,.12);break}
+    case'synth':{for(const det of[-8,8]){const o=vOsc(c,'sawtooth',f,t,stop,det),b=vFilt(c,'lowpass',3600);o.connect(b);mix(b,1)}vEnv(g,t,.006,v*.9,.75,end,.08);break}
+    case'shaku':{const o=vOsc(c,'sine',f,t,stop),o2=vOsc(c,'triangle',f,t,stop);scoop([o,o2],-120,.12);if(d>.3)vVib(c,t,stop,[o.detune,o2.detune],4.6,28,.25);
+      mix(o,1);mix(o2,.35);const ns=c.createBufferSource();ns.buffer=AU.noise;ns.loop=true;const nb=vFilt(c,'bandpass',f*2,1.5);ns.connect(nb);mix(nb,.25);ns.start(t,Math.random()*.5);ns.stop(stop);
+      vEnv(g,t,.08,v*1.3,.8,end,.25);break}
+    case'sham':{const o=vOsc(c,'sawtooth',f,t,t+.7);o.frequency.setValueAtTime(f*1.035,t);o.frequency.exponentialRampToValueAtTime(f,t+.03);
+      const b=vFilt(c,'bandpass',Math.min(6000,f*3),.9);o.connect(b);mix(b,1);vPluck(g,t,v*4.6,.1);break}
+    case'koto':{for(const[ty,m,a]of[['triangle',1,1],['sine',2,.4],['sine',3,.12]]){const o=vOsc(c,ty,f*m,t,t+2);o.frequency.setValueAtTime(f*m*1.012,t);o.frequency.exponentialRampToValueAtTime(f*m,t+.05);mix(o,a)}
+      vPluck(g,t,v,Math.min(.5,.12+d*.5));break}
+    case'piano':{for(const[ty,m,a]of[['triangle',1,1],['sine',2,.35],['sine',4,.08]])mix(vOsc(c,ty,f*m,t,t+2),a);vPluck(g,t,v*(dest===AU.lead?1.5:1),Math.min(.6,.15+d*.4));break}
+    case'ep':{mix(vOsc(c,'sine',f,t,t+2.5),1);const o2=vOsc(c,'sine',f*7,t,t+.4),g2=c.createGain();g2.gain.setValueAtTime(.18,t);g2.gain.setTargetAtTime(0,t,.04);o2.connect(g2);g2.connect(g);
+      vPluck(g,t,v,Math.min(.9,.2+d*.6));break}
+    case'sax':{const o=vOsc(c,'sawtooth',f,t,stop);scoop([o],-60,.06);if(d>.25)vVib(c,t,stop,[o.detune],5,16,.2);
+      const b=vFilt(c,'bandpass',1100,1.1),l=vFilt(c,'lowpass',2800);o.connect(b);b.connect(l);mix(l,1);vEnv(g,t,.03,v*3,.8,end,.1);break}
+    case'bell':{mix(vOsc(c,'sine',f*2,t,t+2.5),1);mix(vOsc(c,'sine',f*5.4,t,t+.6),.25);vPluck(g,t,v,.6);break}
+  }
+}
+function kick(t,D){tone(130,.16,'sine',.45,{at:t,to:44,dest:D});noise(.012,.06,'highpass',2500,{at:t,dest:D})}
+function snare(t,v,D){noise(.15,v,'bandpass',1900,{at:t,q:.7,dest:D});tone(210,.08,'triangle',v*.7,{at:t,to:150,dest:D})}
+function taiko(t,big,D){if(big){tone(96,.7,'sine',.5,{at:t,to:52,dest:D});noise(.2,.12,'lowpass',700,{at:t,to:150,dest:D})}else noise(.05,.08,'bandpass',3000,{at:t,q:2,dest:D})}
+const Music={on:false,step:0,next:0,level:0,duck:false,dk:false,cur:-1,sec:0,bar:0,
   start(){if(this.on)return;this.on=true;this.next=AU.ctx.currentTime+.1;setInterval(()=>this.tick(),25)},
-  name(){return this.cur===0?'menu':this.cur===2?'boss':FORM[this.sec]},
+  song(){return SONGS[TH.mus.s]},
+  sect(){return this.cur===0?MENU:this.cur===2?this.song().boss:this.song()[FORM[this.sec].replace('+','')]},
+  sp(){return 60/(this.cur===0?MENU.bpm:this.song().bpm)/4},
   tick(){const c=AU.ctx;if(c.state!=='running'||save.set.music<=0)return;
     if(this.next<c.currentTime-.05)this.next=c.currentTime+.05;
-    while(this.next<c.currentTime+.15){const sp=60/(TH.mus.bpm*(this.cur===0?.6:1))/4;this.play(this.step%16,this.next,sp);this.next+=sp;this.step++}},
+    while(this.next<c.currentTime+.15){const sp=this.sp();this.play(this.step%16,this.next,sp);this.next+=sp;this.step++}},
   play(s,t,sp){
-    const M=TH.mus,D=AU.mus;
+    if(this.dk!==this.duck){this.dk=this.duck;AU.mduck.gain.setTargetAtTime(this.duck?.35:1,t,.25)}
     if(s===0){
       if(this.cur!==this.level){const from=this.cur;this.cur=this.level;this.bar=0;this.sec=this.cur===1&&from===2?3:0}
-      else if(++this.bar>=SONG[this.name()].ch.length){this.bar=0;if(this.cur===1)this.sec=(this.sec+1)%FORM.length}
-      AU.dly.delayTime.setValueAtTime(Math.min(.9,sp*3),t);AU.gtr.gain.setValueAtTime(M.dist,t);
+      else if(++this.bar>=this.sect().ch.length){this.bar=0;if(this.cur===1)this.sec=(this.sec+1)%FORM.length}
+      sp=this.sp();AU.dly.delayTime.setValueAtTime(Math.min(.9,sp*3),t);AU.gtr.gain.setValueAtTime(this.cur?this.song().dist:0,t);
     }
-    const nm=this.name(),SG=SONG[nm],[cr,cq]=SG.ch[this.bar],L=this.cur,dk=this.duck||L===0,K=M.key>6?M.key-12:M.key,
-      ch=CQ[cq].map(i=>i+cr+K),hi=nm==='C'||nm==='boss'||nm==='intro',last=this.bar===SG.ch.length-1,
-      sq=M.lead==='square'||M.lead==='sawtooth',lv=(sq?.055:.1)*(dk?.6:1);
-    // Lead melody (the "vocal" line), doubled an octave down in loud sections.
-    for(const[st,len,n]of SG.mel[this.bar])if(st===s){const f=midi(60+K+n),d=len*sp;
-      if(M.lead==='bell'){note(f*2,d,'sine',lv*.9,{at:t,dest:AU.lead,sus:.35,rel:.3});note(f,d,'triangle',lv*.5,{at:t,dest:AU.lead})}
-      else note(f,d,L===0?'triangle':M.lead,L===0?.14:lv,{at:t,dest:AU.lead,lp:sq?3200:undefined,att:.01});
-      if(hi&&!dk)note(f/2,d,'triangle',.06,{at:t,dest:AU.lead})}
-    // Chords: a soft pad when quiet, piano arpeggios in the pre-chorus and the menu.
-    if(s===0&&(dk||nm==='B'))for(const i of ch)for(const det of[-6,6])note(midi(60+i),16*sp,'sawtooth',L===0?.028:.016,{at:t,att:.3,det,lp:1100,dest:D,sus:.8});
-    if(nm==='B'&&!dk||L===0&&s%2===0)note(midi(72+ch[ARP[s]%ch.length]),sp*2,'triangle',L===0?.09:.035,{at:t,dest:D,sus:.2,rel:.2});
-    if(dk)return;
-    // Guitar: power chords through distortion. Chugs in the verse, open 8ths in the pre-chorus, ringing chords in the chorus.
-    const g=52+((cr+K+24)%12),pw=[g,g+7,g+12];
-    if(nm==='A'&&s%2===0)for(const n of pw)note(midi(n),sp*1.1,'sawtooth',.12,{at:t,dest:AU.gtr,lp:1400,rel:.03});
-    else if(nm==='B'&&s%2===0)for(const n of pw)note(midi(n),sp*1.8,'sawtooth',.12,{at:t,dest:AU.gtr,rel:.05});
-    else if(hi&&(s===0||s===8||(nm==='boss'&&s%2===0&&s!==8&&s!==0)))for(const n of pw)note(midi(n),s%8?sp*1.1:sp*(nm==='boss'?1.5:8),'sawtooth',.12,{at:t,dest:AU.gtr,rel:.06});
-    // Bass: driving 8ths on the root, octave jumps in the chorus.
-    if(s%2===0)note(midi(g-12+(nm==='C'&&s%4===2?12:0)),sp*1.6,'sawtooth',.11,{at:t,dest:D,lp:700,rel:.03});
-    // Drums.
-    const P=DR[L===2?'boss':hi?M.dr+'C':M.dr],fill=last&&s>=12&&nm!=='intro';
-    if(P.k[s]==='x'){tone(130,.16,'sine',.45,{at:t,to:44,dest:D});noise(.012,.06,'highpass',2500,{at:t,dest:D})}
-    if(P.s[s]==='x'||fill){noise(.15,fill&&P.s[s]!=='x'?.09:.15,'bandpass',1900,{at:t,q:.7,dest:D});tone(210,.08,'triangle',.1,{at:t,to:150,dest:D})}
-    if(P.h[s]==='x')noise(P.open?.12:.03,P.open?.04:.03,'highpass',8000,{at:t,dest:D});
-    if(s===0&&this.bar%4===0&&(hi||nm==='B'))noise(1.4,.07,'highpass',5000,{at:t,dest:D});
+    const SG=this.sect(),L=this.cur,lb=L?this.song().lb:60+pcl(this.song().lb),tr=L===1&&FORM[this.sec]==='C+'?1:0,
+      [cr,cq]=SG.ch[this.bar],root=pcl(lb)+cr+tr,ch=CQ[cq].map(i=>pcl(i+root)),last=this.bar===SG.ch.length-1,D=AU.mus;
+    for(const[st,len,n]of SG.mel[this.bar])if(st===s){voice(SG.lead,lb+n+tr,len*sp,SG.lv||.1,t,AU.lead);if(SG.dbl)voice(SG.dbl[0],lb+n+tr+SG.dbl[1],len*sp,SG.dbl[2],t,AU.lead)}
+    const g=52+pcl(root-4),pw=[g,g+7,g+12],b=g-12;
+    if(SG.kime&&last){ // the whole band hits together three times, then a snare run into the chorus
+      if(s===0||s===3||s===6){for(const n of pw)note(midi(n),sp*1.6,'sawtooth',.12,{at:t,dest:AU.gtr,rel:.05});note(midi(b),sp*1.6,'sawtooth',.11,{at:t,dest:D,lp:700});kick(t,D);noise(.9,.06,'highpass',5000,{at:t,dest:D})}
+      if(s>=12)snare(t,.08+.02*(s-12),D);return}
+    for(const p of SG.p)this.part(p,s,t,sp,ch,pw,b,last,D);
+  },
+  part(p,s,t,sp,ch,pw,b,last,D){
+    const[k,a]=p.split(':'),len=ch.length,up=j=>ch[j%len]+12*Math.floor(j/len);
+    switch(k){
+      case'gtr':{const hit=(d,lp,ns=pw)=>{for(const n of ns)note(midi(n),d,'sawtooth',.12,{at:t,dest:AU.gtr,lp,rel:.04})};
+        if(a==='ring'){if(s===0||s===8)hit(sp*8)}else if(a==='open'){if(s%2===0)hit(sp*1.8)}else if(a==='chug'){if(s%2===0)hit(sp*1.1,1400)}
+        else if(a==='cut'){if(s%4===2)hit(sp*.6,2400)}else if(a==='chug16')hit(sp*.7,s%4?1100:1800,[pw[0],pw[1]]);break}
+      case'bass':{const B=(n,d,lp=700)=>note(midi(n),d,'sawtooth',.11,{at:t,dest:D,lp,rel:.03});
+        if(a==='8'){if(s%2===0)B(b,sp*1.6)}else if(a==='oct'){if(s%2===0)B(b+(s%4===2?12:0),sp*1.6)}
+        else if(a==='slap'){const pop=s===3||s===13;if('x..x..x.x.x..x.x'[s]==='x')B(b+(pop?12:0),sp*1.2,pop?2200:900)}
+        else if(a==='long'){if(s===0)note(midi(b),sp*14,'triangle',.16,{at:t,dest:D,rel:.2});else if(s===10||s===14)B(b,sp*1.5,500)}
+        else if(a==='half'){if(s===0||s===6||s===10)B(b,sp*3)}break}
+      case'dr':{const P=DR[a],fill=last&&s>=12;
+        if(P.k[s]==='x')kick(t,D);
+        if(P.s[s]==='x'||fill)snare(t,fill&&P.s[s]!=='x'?.09:.15,D);
+        if(P.h[s]==='x')noise(.03,.03,'highpass',8000,{at:t,dest:D});
+        if(P.o&&P.o[s]==='x')noise(.14,.035,'highpass',7000,{at:t,dest:D});break}
+      case'crash':if(s===0&&this.bar%4===0)noise(1.4,.07,'highpass',5000,{at:t,dest:D});break;
+      case'tk':{const c=TK[a][s];if(c==='x')taiko(t,1,D);else if(c==='k')taiko(t,0,D);break}
+      case'piano16':voice('piano',72+up([0,1,2,3,4,5,4,3,0,1,2,3,4,5,4,3][s]),sp*1.5,.04,t,D);break;
+      case'pstab':if('x..x..x...x..x..'[s]==='x')for(const x of ch)voice('piano',60+x,sp*1.2,.035,t,D);break;
+      case'epc':if('..x..x....x..x..'[s]==='x')for(const x of ch)voice('ep',60+x,sp*2.5,.05,t,D);break;
+      case'koto':{const st=a==='16'?1:2;if(s%st===0)voice('koto',64+up([0,1,2,3,4,3,2,1][(s/st)%8]),sp*2,.06,t,D);break}
+      case'pad':if(s===0)for(const x of ch)for(const det of[-6,6])note(midi(60+x),16*sp,'sawtooth',.014,{at:t,att:.3,det,lp:1100,dest:D,sus:.8});break;
+      case'str':if(s===0)for(const x of ch)for(const det of[-9,9])note(midi(72+x),16*sp,'sawtooth',.01,{at:t,att:.5,det,lp:2400,dest:D,sus:.9});break;
+      case'brass':if(s===0||s===6||s===14)for(const x of ch)for(const det of[-7,7])note(midi(60+x),sp*1.4,'sawtooth',.02,{at:t,dest:D,lp:2600,det,rel:.06});break;
+      case'chime':if(s===0&&this.bar%2===0||s===10&&this.bar%2===1)voice('bell',72+ch[this.bar%len],1,.05,t,D);break;
+    }
   }
 };
 addEventListener('pointerdown',audioInit,{passive:true});
@@ -1164,7 +1292,7 @@ function frame(now){
   if(run&&run.pick&&!paused){if(save.set.auto){run.pick.t-=dt;$('pkAuto').textContent='Auto-buy is on: choosing the first option in '+Math.ceil(run.pick.t)+'s';if(run.pick.t<=0)choose(0)}}
   else if(run&&!run.over&&!paused){let g=dt*save.set.speed;while(g>0){const s=Math.min(g,1/60);step(s);g-=s;if(run.over)break}}
   draw(dt);
-  {const live=run&&!run.over;Music.duck=!!(live&&(paused||run.pick));if(!Music.duck)Music.level=live?(run.en.some(e=>TYPES[e.k].boss)?2:1):0}
+  {const live=run&&!run.over;Music.duck=!!(live&&paused);if(!run||run.over||!run.pick)Music.level=live?(run.en.some(e=>TYPES[e.k].boss)?2:1):0}
   uiT-=dt;if(uiT<=0||uiDirty){uiT=.12;uiDirty=false;refreshHud();refreshRunUps()}
   msT-=dt;if(msT<=0){msT=1;if(run&&!run.over)checkMs()}
   touchT-=dt;if(touchT<=0){touchT=30;local()}
