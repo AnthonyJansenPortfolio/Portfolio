@@ -7,6 +7,10 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.15.1
+
+- Landscape fits the iPhone 16 Pro better: less empty space beside the Dynamic Island, a wider upgrade column with readable tabs, and a bigger arena.
+
 ## 0.15.0
 
 - **Landscape layout.** Turn your phone sideways and the game now uses the whole screen: the arena sits on the left at full height and the upgrades run down the right side. The arena sizes itself so the buttons in the corners never cover its edge.

@@ -10,6 +10,9 @@ a run and coins on permanent Workshop upgrades between runs.
 - **Also published as a Claude artifact** (same `index.html`), which saves
   progress to the player's Claude account.
 
+**Target device: iPhone 16 Pro** (402×874 points, home-screen app), held
+upright or sideways. Other screens only need to work, not look perfect.
+
 This file is the developer guide. `CHANGELOG.md` lists what changed in each
 version.
 
@@ -22,7 +25,7 @@ version.
 | `CHANGELOG.md` | Release notes, newest first. |
 | `sw.js` | Service worker (network first, cached copy when offline). Registered only on `github.io`. |
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | Home-screen app manifest and icons. |
-| `tools/smoke.js` | Smoke test on an iPhone-sized screen. |
+| `tools/smoke.js` | Smoke test on the iPhone 16 Pro screen, portrait and landscape. |
 | `tools/sim.js` | Balance simulator: plays full auto runs and prints the waves reached. |
 
 The repo root also has `.nojekyll`, so Pages serves the files as they are.
@@ -178,6 +181,8 @@ which makes runs endless.
   keeps the biggest arena whose rim clears `#ctl`, `#abil`, `#hw` and `#hm`. The
   menu card's two `.mcol` wrappers are `display:contents` in portrait and
   columns in landscape. The standalone 40px top band is dropped in landscape,
-  since iPhones hide the status bar there. Test 667×375, 844×390 and 932×430.
+  since iPhones hide the status bar there. On the 16 Pro iOS reserves 62px on
+  both sides in landscape, but the Dynamic Island only reaches ~48px in, so the
+  stage margin and panel padding use the inset minus 14px. Test at 874×402.
 - **Closing:** a home-screen web app can't close itself on iOS. The ✕ button
   ends the current run instead.

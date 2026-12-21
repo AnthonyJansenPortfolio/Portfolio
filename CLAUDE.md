@@ -18,7 +18,8 @@ Spire essentials:
   same number and adds a player-facing `CHANGELOG.md` entry.
 - Test with `node spire/tools/smoke.js`. Check balance with
   `node spire/tools/sim.js` instead of guessing.
-- The owner plays on an iPhone from the home screen, so test on a phone-sized
-  screen and mind the safe areas.
+- The owner plays on an iPhone 16 Pro (402×874 points) from the home screen,
+  upright and sideways. Design and test for that screen only, and mind the
+  safe areas (Dynamic Island).
 - A change reaches the owner's phone only once it is on `main`.
 - Never commit screenshots or scratch files.
