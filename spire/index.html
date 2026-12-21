@@ -91,6 +91,8 @@ p{margin:0;color:var(--mute)}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute)}
 input[type=range]{width:55%;accent-color:var(--good);height:32px}
 .new{color:var(--gold);font-weight:700}
+.ver{font-size:13px;color:var(--mute);opacity:.8}
+#upd{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:9;min-height:48px;padding:0 18px;border-radius:24px;border:0;background:var(--good);color:#0d0a22;font-weight:700;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.4);white-space:nowrap}
 .sector{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:8px}
 .sector>div{flex:1;display:grid;gap:2px;text-align:center}
 .sector b{font-size:20px}.sector span{font-size:13px;color:var(--mute)}
@@ -119,6 +121,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
       <button id="bAuto" aria-label="Auto-buy upgrades">Auto</button>
       <button id="bSpeed" aria-label="Game speed">1×</button>
       <button id="bPause" aria-label="Pause">❚❚</button>
+      <button id="bClose" aria-label="Close game">✕</button>
     </div>
     <div id="abil">
       <button class="ab" id="bOc" aria-label="Overcharge"><span>Over<br>charge</span></button>
@@ -137,6 +140,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
   </section>
 
   <div id="toast"></div>
+  <button id="upd" hidden></button>
 
   <div class="ov show" id="menu"><div class="card">
     <div><h1>Spire</h1><p>Hold the center. Every run makes the next one stronger.</p></div>
@@ -156,6 +160,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
       <div class="duo"><button class="sec" id="bRec">Records</button><button class="sec" id="bSet">Settings</button></div>
     </div>
     <p id="syncNote" style="font-size:13px">No ads. No purchases. Progress saves on this device.</p>
+    <p class="ver">Version <span class="vnum"></span></p>
   </div></div>
 
   <div class="ov" id="shop"><div class="card">
@@ -179,6 +184,14 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
     <button class="sec" id="bRecBack">Back</button>
   </div></div>
 
+  <div class="ov" id="quit"><div class="card">
+    <h2>Close this run?</h2>
+    <p id="qInfo"></p>
+    <div class="btns">
+      <button class="big" id="bQYes">End run</button>
+      <button class="sec" id="bQNo">Keep playing</button>
+    </div>
+  </div></div>
   <div class="ov" id="over"><div class="card">
     <div><h2 id="oTitle">The spire fell</h2><p id="oSub">Wave 1</p></div>
     <div class="stats">
@@ -213,6 +226,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 
   <div class="ov" id="settings"><div class="card">
     <h2>Settings</h2>
+    <p class="ver">Spire version <span class="vnum"></span></p>
     <label class="toggle" for="rMusic"><span>Music</span><input type="range" id="rMusic" min="0" max="100" step="5"></label>
     <label class="toggle" for="rSfx"><span>Sound effects</span><input type="range" id="rSfx" min="0" max="100" step="5"></label>
     <div class="toggle"><span>Use abilities automatically</span><button class="pill" id="tAutoAb">Off</button></div>
@@ -226,6 +240,8 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 
 <script>
 {
+// Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
+const VERSION='0.6.3';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -977,6 +993,9 @@ function doPause(){if(!run||run.over||run.pick)return;paused=true;$('pInfo').tex
 $('bPause').onclick=()=>{sfx('click');doPause()};
 $('bResume').onclick=()=>{sfx('click');paused=false;show('')};
 $('bQuit').onclick=()=>{paused=false;endRun(true)};
+$('bClose').onclick=()=>{if(!run||run.over||run.pick)return;sfx('click');paused=true;$('qInfo').textContent="You're on wave "+run.wave+'. You keep the '+fmt(run.coins)+' coins earned this run.';show('quit')};
+$('bQYes').onclick=()=>{paused=false;endRun(true)};
+$('bQNo').onclick=()=>{sfx('click');paused=false;show('')};
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(run&&!run.over&&!paused&&!run.pick)doPause();local();try{AU.ctx?.suspend()}catch(e){}}
   else{try{AU.ctx?.resume()}catch(e){}}
@@ -1020,6 +1039,17 @@ const cap_=u=>u.max??Infinity;
 
 // Offline support for the home-screen version (GitHub Pages only).
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// Version display and update check: if a newer build is online, offer a one-tap reload.
+for(const el of document.querySelectorAll('.vnum'))el.textContent=VERSION;
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
+async function checkUpdate(){
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).version||'');
+    if(/^\d+\.\d+\.\d+$/.test(v)&&newer(v,VERSION)){const b=$('upd');b.textContent='Version '+v+' is ready · Tap to update';b.hidden=false}}catch(e){}
+}
+$('upd').onclick=async()=>{local();try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(e){}location.reload()};
+checkUpdate();setInterval(checkUpdate,5*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 }
 </script>
 </body>

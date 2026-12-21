@@ -1,0 +1,46 @@
+# Spire changelog
+
+The version shows on the main menu and in Settings. To release a new version,
+change `VERSION` in `index.html` and `version` in `version.json` to the same
+number, then add an entry at the top of this file.
+
+Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
+number for new features (0.6 → 0.7).
+
+## 0.6.3
+
+- Added a close button (✕) next to pause. It asks before ending the run, and you keep the coins earned.
+
+## 0.6.2
+- Version number on the main menu and in Settings.
+- "Tap to update" button appears when a newer version is online.
+
+## 0.6.1
+- Top bar no longer sits under the iPhone status bar (it was blurred).
+
+## 0.6.0
+- Picks every 3 waves offer 3 choices: new weapons or modifiers.
+- 27 modifiers across the five weapons and the main gun, replacing the cash
+  upgrade trees for weapons.
+- Main gun bullets leave from each barrel tip.
+
+## 0.5.0
+- Five sectors (Nebula, Ember Rift, Deep Tide, Glacier, Solar Core), each
+  with its own colors, music, enemy movement and bosses.
+- Enemy movement patterns: straight, zig-zag, spiral, circling, dashing.
+- New bosses: the Forge, the Kraken, the Prism, the Eclipse.
+- Removed offline earnings.
+
+## 0.4.0
+- Extra weapons: Missiles, Tesla coil, Laser, Plasma, Cryo field.
+- Difficulty rebalanced with a simulator.
+
+## 0.3.0
+- Music and sound effects.
+- Overcharge and Nova abilities, milestones, Records screen, hold-to-buy.
+
+## 0.2.0
+- Tower stays centered on high-resolution phone screens.
+
+## 0.1.0
+- First playable version.

@@ -1,6 +1,6 @@
 // Network first, so updates arrive right away; falls back to the cached copy when offline.
-const CACHE = 'spire-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'spire-cache';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './version.json'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
