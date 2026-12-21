@@ -61,6 +61,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .wh{grid-column:1/-1;font-weight:700;font-size:14px;padding:4px 2px 0;display:flex;justify-content:space-between}
 .wh span{color:var(--mute);font-weight:500}
 .empty{grid-column:1/-1;padding:10px 4px;font-size:14px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px}
+.mod b{font-size:14px}.mod span{font-size:13px;color:var(--mute)}
 .opt{text-align:left;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:12px 14px;display:grid;gap:4px;min-height:44px}
 .opt b{font-size:18px;color:var(--c)}.opt span{font-size:14px;color:var(--mute)}
 .opt:active{transform:scale(.98)}
@@ -254,36 +256,58 @@ const UPS=[
 ];
 const U={};UPS.forEach(u=>U[u.id]=u);
 
-// ---------- Weapons ----------
-// Extra weapons scale off the main gun's damage, so they stay useful all run. Each has its own upgrade tree (cash, this run only).
+// ---------- Weapons and modifiers ----------
+// Extra weapons scale off the main gun's damage. Every PICK_EVERY waves a pick offers 3 choices:
+// a new weapon (up to MAXW extra) or a modifier for a weapon you own or for the main gun.
 const gun=()=>st('dmg');
-const mul=v=>fmt(v*gun());
 const WEAP={
- missile:{name:'Missiles',col:'#ff9f43',desc:'Explosive rockets that blast whole groups of shapes.',ups:[
-  {k:'dmg',name:'Warhead',c0:25,g:1.14,max:100,v:l=>1.6*(1+.08*l),f:mul},
-  {k:'rad',name:'Blast radius',c0:35,g:1.24,max:30,v:l=>.09+.006*l,f:v=>Math.round(v*100)+'m'},
-  {k:'cd',name:'Reload',c0:35,g:1.24,max:30,v:l=>2.8*.955**l,f:v=>v.toFixed(2)+'s'}]},
- tesla:{name:'Tesla coil',col:'#7df9ff',desc:'Lightning that arcs from one shape to the next.',ups:[
-  {k:'dmg',name:'Voltage',c0:25,g:1.14,max:100,v:l=>.9*(1+.08*l),f:mul},
-  {k:'chain',name:'Chain jumps',c0:60,g:1.55,max:10,v:l=>2+l,f:v=>v+' jumps'},
-  {k:'cd',name:'Recharge',c0:35,g:1.24,max:30,v:l=>1.8*.955**l,f:v=>v.toFixed(2)+'s'}]},
- laser:{name:'Laser',col:'#ff4d9a',desc:'A steady beam that heats up the longer it holds one target.',ups:[
-  {k:'dmg',name:'Beam power',c0:25,g:1.14,max:100,v:l=>.7*(1+.08*l),f:v=>mul(v)+'/s'},
-  {k:'ramp',name:'Heat-up',c0:35,g:1.24,max:30,v:l=>.3+.06*l,f:v=>'+'+pct(v)+'/s'},
-  {k:'beams',name:'Extra beams',c0:150,g:3.5,max:2,v:l=>1+l,f:v=>v+(v>1?' beams':' beam')}]},
- plasma:{name:'Plasma',col:'#c77dff',desc:'Slow orbs that pierce everything and leave shapes burning.',ups:[
-  {k:'dmg',name:'Charge',c0:25,g:1.14,max:100,v:l=>1.4*(1+.08*l),f:mul},
-  {k:'size',name:'Orb size',c0:35,g:1.24,max:25,v:l=>.035+.003*l,f:v=>Math.round(v*100)+'m'},
-  {k:'burn',name:'Burn',c0:35,g:1.24,max:30,v:l=>.3+.06*l,f:v=>pct(v)+' over 3s'}]},
- cryo:{name:'Cryo field',col:'#9bdcff',desc:'A freezing aura that slows shapes and makes them take extra damage.',ups:[
-  {k:'slow',name:'Chill',c0:25,g:1.2,max:30,v:l=>.2+.01*l,f:v=>'-'+pct(Math.min(.5,v))+' speed'},
-  {k:'rad',name:'Field radius',c0:35,g:1.24,max:30,v:l=>.22+.008*l,f:v=>Math.round(v*100)+'m'},
-  {k:'frost',name:'Frostbite (damage taken)',c0:35,g:1.22,max:40,v:l=>.15+.03*l,f:v=>'+'+pct(v)}]},
+ missile:{name:'Missiles',col:'#ff9f43',desc:'Explosive rockets that blast whole groups of shapes.'},
+ tesla:{name:'Tesla coil',col:'#7df9ff',desc:'Lightning that arcs from one shape to the next.'},
+ laser:{name:'Laser',col:'#ff4d9a',desc:'A steady beam that heats up the longer it holds one target.'},
+ plasma:{name:'Plasma',col:'#c77dff',desc:'Slow orbs that pierce everything and leave shapes burning.'},
+ cryo:{name:'Cryo field',col:'#9bdcff',desc:'A freezing aura that slows shapes and makes them take extra damage.'},
+ gun:{name:'Main gun',col:'#6ee7c8'},
 };
-for(const [w,Wd] of Object.entries(WEAP))for(const u of Wd.ups){u.id=w+'_'+u.k;u.tab='wpn';u.w=w;UPS.push(u);U[u.id]=u}
-const PICKS=[3,8,14,21],MAXW=4;
-const ws=(w,k)=>st(w+'_'+k);
-const wmul=w=>K.wd*permSt('wmast')*(1+.25*(run.emp[w]||0));
+const MODS=[
+ {id:'m_dmg',w:'missile',name:'Heavy warheads',max:5,d:'+40% missile damage.'},
+ {id:'m_rad',w:'missile',name:'Bigger blasts',max:3,d:'+30% blast radius.'},
+ {id:'m_cd',w:'missile',name:'Quick reload',max:3,d:'Missiles fire 25% faster.'},
+ {id:'m_salvo',w:'missile',name:'Salvo',max:3,d:'+1 missile in every volley.'},
+ {id:'m_cluster',w:'missile',name:'Cluster bombs',max:3,d:'Each blast throws out 2 more small blasts.'},
+ {id:'t_dmg',w:'tesla',name:'High voltage',max:5,d:'+40% lightning damage.'},
+ {id:'t_arc',w:'tesla',name:'More arcs',max:4,d:'Lightning jumps to 2 more shapes.'},
+ {id:'t_cd',w:'tesla',name:'Capacitors',max:3,d:'The coil recharges 25% faster.'},
+ {id:'t_reach',w:'tesla',name:'Long arcs',max:2,d:'Lightning can jump 50% farther.'},
+ {id:'t_stun',w:'tesla',name:'Overload',max:3,d:'+15% chance to stun each shape it hits for 1 second.'},
+ {id:'l_dmg',w:'laser',name:'Focusing lens',max:5,d:'+40% beam damage.'},
+ {id:'l_beam',w:'laser',name:'Split beam',max:2,d:'+1 beam on another target.'},
+ {id:'l_heat',w:'laser',name:'Overheat',max:3,d:'The beam can heat up to +100% more damage.'},
+ {id:'l_ramp',w:'laser',name:'Quick heat',max:3,d:'The beam heats up 60% faster.'},
+ {id:'l_pierce',w:'laser',name:'Piercing beam',max:1,d:'The beam also burns every shape along its line.'},
+ {id:'p_dmg',w:'plasma',name:'Dense plasma',max:5,d:'+40% orb damage.'},
+ {id:'p_size',w:'plasma',name:'Bigger orbs',max:3,d:'Orbs are 35% larger.'},
+ {id:'p_twin',w:'plasma',name:'Twin orbs',max:2,d:'+1 orb per shot, fanned out.'},
+ {id:'p_burn',w:'plasma',name:'Searing burn',max:3,d:'+50% burn damage.'},
+ {id:'p_cd',w:'plasma',name:'Rapid charge',max:3,d:'Orbs fire 25% faster.'},
+ {id:'c_slow',w:'cryo',name:'Deep freeze',max:3,d:'Slows shapes 10% more.'},
+ {id:'c_rad',w:'cryo',name:'Wider field',max:3,d:'+25% field radius.'},
+ {id:'c_frost',w:'cryo',name:'Frostbite',max:4,d:'Chilled shapes take 20% more damage.'},
+ {id:'c_spike',w:'cryo',name:'Ice spikes',max:4,d:'The field damages every shape inside it.'},
+ {id:'g_heavy',w:'gun',name:'Heavy rounds',max:5,d:'+25% main gun damage.'},
+ {id:'g_pierce',w:'gun',name:'Piercing rounds',max:3,d:'Shots pass through 1 more shape.'},
+ {id:'g_rico',w:'gun',name:'Ricochet',max:3,d:'+30% chance a shot bounces to another shape.'},
+];
+const MOD={};MODS.forEach(m=>MOD[m.id]=m);
+const PICK_EVERY=3,MAXW=4;
+const md=id=>run?.mods?.[id]||0;
+const wmul=()=>K.wd*permSt('wmast');
+const WS={
+ missile:()=>({dmg:2.4*(1+.4*md('m_dmg')),rad:.09*(1+.3*md('m_rad')),cd:2.8*.75**md('m_cd'),n:1+md('m_salvo'),cl:2*md('m_cluster')}),
+ tesla:()=>({dmg:1.3*(1+.4*md('t_dmg')),chain:3+2*md('t_arc'),cd:1.8*.75**md('t_cd'),reach:.24*(1+.5*md('t_reach')),stun:.15*md('t_stun')}),
+ laser:()=>({dmg:1*(1+.4*md('l_dmg')),beams:1+md('l_beam'),heat:3+md('l_heat'),ramp:.4*(1+.6*md('l_ramp')),pierce:md('l_pierce')>0}),
+ plasma:()=>({dmg:2*(1+.4*md('p_dmg')),size:.04*(1+.35*md('p_size')),n:1+md('p_twin'),burn:.4*(1+.5*md('p_burn')),cd:2.2*.75**md('p_cd')}),
+ cryo:()=>({slow:Math.min(.55,.25+.1*md('c_slow')),rad:.24*(1+.25*md('c_rad')),frost:.2+.2*md('c_frost'),spike:.5*md('c_spike')}),
+};
 
 // ---------- Sectors ----------
 // Each sector: look, music, movement mix, its own boss pair, difficulty and coin multiplier. Reach UNLOCK in one to open the next.
@@ -481,7 +505,7 @@ const cashm=w=>2*K.cg**(w-1)*(1+.1*(w-1));
 
 function newRun(){
   run={sec:save.sector,wave:1,waveT:0,spawned:0,quota:0,cash:permSt('start'),lv:{},hp:0,en:[],sh:[],es:[],fx:[],txt:[],rings:[],kills:0,coins:0,bosses:0,dealt:0,
-    fireCd:0,pulseCd:5,autoT:0,wp:{},wpn:[],emp:{},ms:[],orbs:[],bolts:[],booms:[],beams:[],pick:null,eid:0,ang:-Math.PI/2,over:false,shake:0,hurt:0,time:0,ocT:0,ocCd:0,novaCd:0,banner:null,swarm:false};
+    fireCd:0,pulseCd:5,autoT:0,wp:{},wpn:[],emp:{},mods:{},cs:null,ms:[],orbs:[],bolts:[],booms:[],beams:[],pick:null,eid:0,ang:-Math.PI/2,over:false,shake:0,hurt:0,time:0,ocT:0,ocCd:0,novaCd:0,banner:null,swarm:false};
   run.hp=st('hp');startWave();
   if(save.runs===0)run.banner={s:'Tap upgrades below to get stronger',life:7,col:'#f3efff',small:true};
 }
@@ -492,26 +516,35 @@ function startWave(){
   if(R.wave%10===0){const [A,B]=SECT[R.sec].bosses,first=R.wave%20===0?B:A;spawn(first);if(R.wave>=40)spawn(first===A?B:A);
     R.banner={s:BOSSNAME[first],life:2.8,col:TYPES[first].col};sfx('boss')}
   else if(R.swarm){R.banner={s:'Swarm!',life:2.2,col:'#ffcf6b'};sfx('swarm')}
-  if(PICKS.includes(R.wave)&&R.wpn.length<MAXW||R.wpn.length>=MAXW&&R.wave>PICKS.at(-1)&&(R.wave-PICKS.at(-1))%10===0)openPick();
+  if(R.wave%PICK_EVERY===0)openPick();
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pickPool(){
+  const R=run,pool=[];
+  if(R.wpn.length<MAXW)for(const w of Object.keys(WS))if(!R.wp[w])pool.push({w,wt:R.wpn.length<2?5:2.5});
+  for(const m of MODS)if((m.w==='gun'||R.wp[m.w])&&md(m.id)<m.max)pool.push({m:m.id,w:m.w,wt:m.w==='gun'?.7:1});
+  return pool;
+}
 function openPick(){
-  const R=run,full=R.wpn.length>=MAXW;
-  const opts=full?R.wpn.map(w=>({w,emp:true})):shuffle(Object.keys(WEAP).filter(w=>!R.wp[w])).slice(0,3).map(w=>({w}));
-  R.pick={opts,t:12};sfx('pick');showPick();
+  const pool=pickPool(),opts=[];
+  while(opts.length<3&&pool.length){let s=pool.reduce((a,o)=>a+o.wt,0)*Math.random(),i=0;for(;i<pool.length-1;i++)if((s-=pool[i].wt)<0)break;opts.push(pool.splice(i,1)[0])}
+  if(!opts.length)return;
+  run.pick={opts,t:12};sfx('pick');showPick();
 }
 function showPick(){
-  const R=run,full=R.pick.opts[0]?.emp;
-  $('pkTitle').textContent=full?'Empower a weapon':'Choose a weapon';
-  $('pkSub').textContent=full?'+25% damage to one weapon for the rest of this run.':'Weapon '+(R.wpn.length+2)+' of 5. It fires alongside your main gun and gets its own upgrades.';
-  $('pkOpts').innerHTML=R.pick.opts.map((o,i)=>{const W=WEAP[o.w];return`<button class="opt" data-i="${i}" style="--c:${W.col}"><b>${W.name}${o.emp?' · empowered ×'+((R.emp[o.w]||0)+1):''}</b><span>${W.desc}</span></button>`}).join('');
+  const R=run;
+  $('pkTitle').textContent='Choose an upgrade';
+  $('pkSub').textContent='Weapons '+(R.wpn.length+1)+' of 5. A new pick every '+PICK_EVERY+' waves.';
+  $('pkOpts').innerHTML=R.pick.opts.map((o,i)=>{const W=WEAP[o.w];
+    if(o.m){const m=MOD[o.m];return`<button class="opt" data-i="${i}" style="--c:${W.col}"><b>${W.name}: ${m.name} ${md(o.m)+1}/${m.max}</b><span>${m.d}</span></button>`}
+    return`<button class="opt" data-i="${i}" style="--c:${W.col}"><b>New weapon: ${W.name}</b><span>${W.desc}</span></button>`}).join('');
   $('pkAuto').textContent='';show('pick');
 }
 function choose(i){
   const R=run;if(!R||!R.pick)return;const o=R.pick.opts[i];if(!o)return;
-  if(o.emp)R.emp[o.w]=(R.emp[o.w]||0)+1;else{R.wp[o.w]={cd:1,tg:[],heat:[],acc:[],at:[]};R.wpn.push(o.w)}
+  if(o.m){R.mods[o.m]=md(o.m)+1;R.banner={s:MOD[o.m].name+' '+R.mods[o.m]+'/'+MOD[o.m].max,life:2.2,col:WEAP[o.w].col}}
+  else{R.wp[o.w]={cd:1,tg:[],heat:[],acc:[],at:[]};R.wpn.push(o.w);R.banner={s:WEAP[o.w].name+' online',life:2.2,col:WEAP[o.w].col}}
   R.pick=null;show('');sfx('ms');
-  R.banner={s:WEAP[o.w].name+(o.emp?' empowered':' online'),life:2.2,col:WEAP[o.w].col};
   if(runTab==='wpn')buildUps($('runUps'),'wpn',false);uiDirty=true;
 }
 function pickType(w,sw){
@@ -535,7 +568,7 @@ function hitTower(d,e){
   if(run.hp<=0){run.hp=0;endRun(false)}
 }
 function hurt(e,d,crit,silent){
-  if(e.cold)d*=1+ws('cryo','frost');
+  if(e.cold&&run.cs)d*=1+run.cs.frost;
   if(e.shOn)d*=.15;
   run.dealt+=Math.min(d,Math.max(0,e.hp));e.hp-=d;e.flash=.08;
   if(!silent)sfx('hit');
@@ -574,7 +607,7 @@ function step(dt){
   const mh=st('hp');R.hp=Math.min(mh,R.hp+st('regen')*dt);
   R.ocT=Math.max(0,R.ocT-dt);R.ocCd=Math.max(0,R.ocCd-dt);R.novaCd=Math.max(0,R.novaCd-dt);
   // enemies
-  const cryoR=R.wp.cryo?ws('cryo','rad'):0,cryoSlow=R.wp.cryo?Math.min(.5,ws('cryo','slow')):0;
+  R.cs=R.wp.cryo?WS.cryo():null;const cryoR=R.cs?R.cs.rad:0,cryoSlow=R.cs?R.cs.slow:0;
   for(const e of R.en){if(e.dead)continue;
     const d=Math.hypot(e.x,e.y),T=TYPES[e.k];
     e.rot+=dt*(T.boss?.5:1.5);e.flash-=dt;
@@ -587,7 +620,8 @@ function step(dt){
       R.rings.push({r:e.r,life:.4,col:'223,244,255',x:e.x,y:e.y});e.x=Math.cos(a)*nd;e.y=Math.sin(a)*nd;R.rings.push({r:e.r,life:.4,col:'223,244,255',x:e.x,y:e.y});sfx('zap')}}
     if(T.shield){e.shT=(e.shT+dt)%6;e.shOn=e.shT>3.5}
     const stop=T.ranged?.5:TR+e.r;
-    if(d>stop){const v=e.spd*(e.cold?1-cryoSlow:1);let a=Math.atan2(e.y,e.x),nd=d;e.ph+=dt;
+    if(e.stun>0)e.stun-=dt;
+    if(d>stop){const v=e.stun>0?0:e.spd*(e.cold?1-cryoSlow:1);let a=Math.atan2(e.y,e.x),nd=d;e.ph+=dt;
       switch(e.mv){
         case'zig':nd-=v*dt;a+=Math.sin(e.ph*3)*1.1*v*dt/Math.max(nd,.2);break;
         case'spiral':nd-=.5*v*dt;a+=e.dir*1.4*v*dt/Math.max(nd,.15);break;
@@ -607,17 +641,24 @@ function step(dt){
     const inR=R.en.filter(e=>!e.dead&&Math.hypot(e.x,e.y)-e.r<range).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)).slice(0,st('multi'));
     if(inR.length){
       R.fireCd=1/(st('rate')*(R.ocT>0?K.oc:1));R.ang=Math.atan2(inR[0].y,inR[0].x);let anyCrit=false;
-      for(const t of inR){const a=Math.atan2(t.y,t.x),crit=Math.random()<st('crit');anyCrit||=crit;
-        R.sh.push({x:Math.cos(a)*TR,y:Math.sin(a)*TR,vx:Math.cos(a),vy:Math.sin(a),t,dmg:st('dmg')*(crit?st('critx'):1),crit,life:1.6})}
+      // Each shot leaves the tip of its own barrel (barrels fan out around the aim), then curves onto its target.
+      const nb=st('multi'),used=inR.length;
+      inR.forEach((t,i)=>{const bi=i+(nb-used)/2,a=R.ang+(bi-(nb-1)/2)*.28,crit=Math.random()<st('crit');anyCrit||=crit;
+        if(R.fx.length<320)R.fx.push({x:Math.cos(a)*TR*1.6,y:Math.sin(a)*TR*1.6,vx:Math.cos(a)*.15,vy:Math.sin(a)*.15,life:.08,col:'#fff6d0',sz:5});
+        R.sh.push({x:Math.cos(a)*TR*1.55,y:Math.sin(a)*TR*1.55,vx:Math.cos(a),vy:Math.sin(a),t,dmg:st('dmg')*(1+.25*md('g_heavy'))*(crit?st('critx'):1),crit,life:1.6,pr:md('g_pierce'),hit:[]})});
       sfx('shoot',anyCrit);
     }else R.fireCd=0;
   }
   // tower shots (homing)
   for(const s of R.sh){
     s.life-=dt;if(s.life<=0){s.dead=true;continue}
-    if(s.t&&!s.t.dead){const dx=s.t.x-s.x,dy=s.t.y-s.y,d=Math.hypot(dx,dy)||1;s.vx=dx/d;s.vy=dy/d}
+    if(s.t&&!s.t.dead){const dx=s.t.x-s.x,dy=s.t.y-s.y,d=Math.hypot(dx,dy)||1,k=Math.min(1,dt*14);s.vx+=(dx/d-s.vx)*k;s.vy+=(dy/d-s.vy)*k;const n=Math.hypot(s.vx,s.vy)||1;s.vx/=n;s.vy/=n}
     s.x+=s.vx*1.7*dt;s.y+=s.vy*1.7*dt;
-    for(const e of R.en){if(!e.dead&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+.008){hurt(e,s.dmg,s.crit);s.dead=true;break}}
+    for(const e of R.en){if(e.dead||s.hit?.includes(e.id)||Math.hypot(e.x-s.x,e.y-s.y)>=e.r+.008)continue;
+      hurt(e,s.dmg,s.crit);
+      if(!s.rc&&Math.random()<.3*md('g_rico')){const n=R.en.filter(o=>!o.dead&&o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<.3).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];
+        if(n){const dx=n.x-e.x,dy=n.y-e.y,dd=Math.hypot(dx,dy)||1;R.sh.push({x:e.x,y:e.y,vx:dx/dd,vy:dy/dd,t:n,dmg:s.dmg*.7,crit:false,life:.8,pr:0,hit:[e.id],rc:true})}}
+      if(s.pr>0){s.pr--;(s.hit||(s.hit=[])).push(e.id);s.t=null}else{s.dead=true;break}}
   }
   R.sh=R.sh.filter(s=>!s.dead);
   // extra weapons
@@ -649,36 +690,42 @@ function nearest(n,maxD,from){
   return R_en().filter(e=>!e.dead&&Math.hypot(e.x-fx,e.y-fy)-e.r<maxD).sort((a,b)=>Math.hypot(a.x-fx,a.y-fy)-Math.hypot(b.x-fx,b.y-fy)).slice(0,n);
 }
 const R_en=()=>run.en;
-function explode(x,y,rad,dmg){
+function explode(x,y,rad,dmg,cl=0){
   const R=run;R.booms.push({x,y,r:rad,life:.35});sfx('boom');
   for(const e of R.en)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<rad+e.r)hurt(e,dmg,false,false);
   for(let i=0;i<10&&R.fx.length<320;i++){const a=Math.random()*6.28,s=.1+Math.random()*.4;R.fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.3+Math.random()*.3,col:i%2?'#ffcf6b':'#ff9f43',sz:2+Math.random()*3})}
+  for(let i=0;i<cl;i++){const a=Math.random()*6.28,d=rad*(.8+Math.random()*.6);explode(x+Math.cos(a)*d,y+Math.sin(a)*d,rad*.55,dmg*.45,0)}
 }
+const segDist=(px,py,x2,y2)=>{const L=x2*x2+y2*y2||1,t=Math.max(0,Math.min(1,(px*x2+py*y2)/L));return Math.hypot(px-t*x2,py-t*y2)};
 function stepWeapons(dt,range){
-  const R=run,g=gun(),byId=new Map(R.en.map(e=>[e.id,e]));
+  const R=run,g=gun()*wmul(),byId=new Map(R.en.map(e=>[e.id,e]));
   R.beams=[];
-  for(const w of R.wpn){const s=R.wp[w],m=g*wmul(w);
-    if(w==='missile'){s.cd-=dt;if(s.cd<=0){const c=nearest(8,range+.3);const t=c[Math.floor(Math.random()*c.length)];
-      if(t){s.cd=ws(w,'cd');const a=Math.random()*6.28;R.ms.push({x:0,y:0,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,tid:t.id,tx:t.x,ty:t.y,sp:.5,dmg:ws(w,'dmg')*m,rad:ws(w,'rad'),life:4});sfx('launch')}else s.cd=.2}}
+  for(const w of R.wpn){const s=R.wp[w],P=WS[w]();
+    if(w==='missile'){s.cd-=dt;if(s.cd<=0){const c=nearest(8,range+.3);
+      if(c.length){s.cd=P.cd;for(let k=0;k<P.n;k++){const t=c[Math.floor(Math.random()*c.length)],a=Math.random()*6.28;
+        R.ms.push({x:0,y:0,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,tid:t.id,tx:t.x,ty:t.y,sp:.5,dmg:P.dmg*g,rad:P.rad,cl:P.cl,life:4})}sfx('launch')}else s.cd=.2}}
     else if(w==='tesla'){s.cd-=dt;if(s.cd<=0){const first=nearest(1,range)[0];
-      if(first){s.cd=ws(w,'cd');let cur=first,d=ws(w,'dmg')*m;const pts=[[0,0]],hit=new Set();
-        for(let j=0;j<=ws(w,'chain')&&cur;j++){hit.add(cur.id);pts.push([cur.x,cur.y]);hurt(cur,d,false,false);d*=.85;
-          cur=R.en.filter(e=>!e.dead&&!hit.has(e.id)&&Math.hypot(e.x-pts.at(-1)[0],e.y-pts.at(-1)[1])<.24).sort((a,b)=>Math.hypot(a.x-pts.at(-1)[0],a.y-pts.at(-1)[1])-Math.hypot(b.x-pts.at(-1)[0],b.y-pts.at(-1)[1]))[0]}
+      if(first){s.cd=P.cd;let cur=first,d=P.dmg*g;const pts=[[0,0]],hit=new Set();
+        for(let j=0;j<=P.chain&&cur;j++){hit.add(cur.id);pts.push([cur.x,cur.y]);hurt(cur,d,false,false);if(Math.random()<P.stun)cur.stun=1;d*=.85;
+          const [lx,ly]=pts.at(-1);cur=R.en.filter(e=>!e.dead&&!hit.has(e.id)&&Math.hypot(e.x-lx,e.y-ly)<P.reach).sort((a,b)=>Math.hypot(a.x-lx,a.y-ly)-Math.hypot(b.x-lx,b.y-ly))[0]}
         R.bolts.push({pts,life:.2});sfx('zap')}else s.cd=.1}}
-    else if(w==='laser'){const ts=nearest(ws(w,'beams'),range);
-      ts.forEach((t,i)=>{if(s.tg[i]!==t.id){s.tg[i]=t.id;s.heat[i]=0}s.heat[i]=Math.min(3,s.heat[i]+ws(w,'ramp')*dt);
-        const d=ws(w,'dmg')*m*(1+s.heat[i])*dt;s.acc[i]=(s.acc[i]||0)+d;hurt(t,d,false,true);
+    else if(w==='laser'){const ts=nearest(P.beams,range);
+      ts.forEach((t,i)=>{if(s.tg[i]!==t.id){s.tg[i]=t.id;s.heat[i]=0}s.heat[i]=Math.min(P.heat,s.heat[i]+P.ramp*dt);
+        const d=P.dmg*g*(1+s.heat[i])*dt;s.acc[i]=(s.acc[i]||0)+d;hurt(t,d,false,true);
+        if(P.pierce)for(const e of R.en)if(e!==t&&!e.dead&&segDist(e.x,e.y,t.x,t.y)<e.r+.012)hurt(e,d*.5,false,true);
         s.at[i]=(s.at[i]||0)-dt;if(s.at[i]<=0){s.at[i]=.4;if(save.set.nums&&R.txt.length<60)R.txt.push({x:t.x,y:t.y-t.r,v:s.acc[i],life:.6});s.acc[i]=0}
         R.beams.push({x:t.x,y:t.y,h:s.heat[i]})});
       if(ts.length)sfx('laser')}
     else if(w==='plasma'){s.cd-=dt;if(s.cd<=0){const t=nearest(1,range+.15)[0];
-      if(t){s.cd=2.2;const d=Math.hypot(t.x,t.y)||1;R.orbs.push({x:t.x/d*TR,y:t.y/d*TR,vx:t.x/d*.36,vy:t.y/d*.36,r:ws(w,'size'),dmg:ws(w,'dmg')*m,burn:ws(w,'burn'),hit:[],life:4});sfx('plasma')}else s.cd=.2}}
+      if(t){s.cd=P.cd;const base=Math.atan2(t.y,t.x);for(let k=0;k<P.n;k++){const a=base+(k-(P.n-1)/2)*.3;
+        R.orbs.push({x:Math.cos(a)*TR,y:Math.sin(a)*TR,vx:Math.cos(a)*.36,vy:Math.sin(a)*.36,r:P.size,dmg:P.dmg*g,burn:P.burn,hit:[],life:4})}sfx('plasma')}else s.cd=.2}}
+    else if(w==='cryo'&&P.spike){for(const e of R.en)if(e.cold&&!e.dead)hurt(e,g*P.spike*dt,false,true)}
   }
   for(const p of R.ms){p.life-=dt;const t=byId.get(p.tid);if(t&&!t.dead){p.tx=t.x;p.ty=t.y}
     const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy)||1;p.sp=Math.min(1.8,p.sp+dt*2.2);
     p.vx+=(dx/d*p.sp-p.vx)*Math.min(1,dt*6);p.vy+=(dy/d*p.sp-p.vy)*Math.min(1,dt*6);p.x+=p.vx*dt;p.y+=p.vy*dt;
     if(Math.random()<.5&&R.fx.length<320)R.fx.push({x:p.x,y:p.y,vx:0,vy:0,life:.25,col:'#ff9f43',sz:2});
-    if(d<.03||p.life<=0){p.dead=true;explode(p.x,p.y,p.rad,p.dmg)}}
+    if(d<.03||p.life<=0){p.dead=true;explode(p.x,p.y,p.rad,p.dmg,p.cl||0)}}
   R.ms=R.ms.filter(p=>!p.dead);
   for(const o of R.orbs){o.life-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;
     for(const e of R.en)if(!e.dead&&!o.hit.includes(e.id)&&Math.hypot(e.x-o.x,e.y-o.y)<o.r+e.r){o.hit.push(e.id);e.bd=Math.max(e.bt>0?e.bd:0,o.dmg*o.burn/3);e.bt=3;hurt(e,o.dmg,false,false)}
@@ -755,7 +802,7 @@ function draw(dt){
   const range=R?st('range'):permSt('range'),oc=R&&R.ocT>0;
   c.fillStyle=oc?'rgba(255,207,107,.07)':'rgba(110,231,200,.045)';c.strokeStyle=oc?'rgba(255,207,107,.55)':'rgba(110,231,200,.35)';c.setLineDash([6,8]);c.lineDashOffset=-t*(oc?30:8);
   c.beginPath();c.arc(CX,CY,range*S,0,6.283);c.fill();c.stroke();c.setLineDash([]);
-  if(R&&R.wp.cryo){const cr=ws('cryo','rad')*S;const cg=c.createRadialGradient(CX,CY,cr*.3,CX,CY,cr);cg.addColorStop(0,'rgba(155,220,255,.02)');cg.addColorStop(1,'rgba(155,220,255,.12)');
+  if(R&&R.cs){const cr=R.cs.rad*S;const cg=c.createRadialGradient(CX,CY,cr*.3,CX,CY,cr);cg.addColorStop(0,'rgba(155,220,255,.02)');cg.addColorStop(1,'rgba(155,220,255,.12)');
     c.fillStyle=cg;c.beginPath();c.arc(CX,CY,cr,0,6.283);c.fill();c.strokeStyle='rgba(155,220,255,.4)';c.lineWidth=1.5;c.stroke()}
   if(R){
     for(const e of R.en){const T=TYPES[e.k],x=CX+e.x*S,y=CY+e.y*S,r=e.r*S;
@@ -763,6 +810,7 @@ function draw(dt){
       const col=ecol(e);c.fillStyle=e.flash>0?'#fff':col;c.fill();
       c.lineWidth=2;c.strokeStyle='rgba(12,9,32,.55)';c.stroke();
       poly(x,y,r*.45,T.sides,T.rot+(T.boss?-e.rot:0));c.fillStyle='rgba(12,9,32,.35)';c.fill();
+      if(e.stun>0){c.strokeStyle='rgba(125,249,255,.95)';c.lineWidth=2;c.beginPath();c.arc(x,y,r+6,0,6.283);c.stroke()}
       if(e.cold||e.bt>0){poly(x,y,r+3,T.sides,T.rot+(T.boss?e.rot:0));c.lineWidth=2;c.strokeStyle=e.bt>0?'rgba(199,125,255,.9)':'rgba(155,220,255,.8)';c.stroke()}
       if(T.bar&&e.hp<e.mhp){c.fillStyle='rgba(0,0,0,.5)';c.fillRect(x-r,y-r-8,r*2,4);c.fillStyle=col;c.fillRect(x-r,y-r-8,r*2*Math.max(0,e.hp/e.mhp),4)}
       if(e.shOn){c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=3;c.beginPath();c.arc(x,y,r*1.45,0,6.283);c.stroke()}
@@ -820,9 +868,10 @@ function show(id){for(const o of document.querySelectorAll('.ov'))o.classList.to
 const upBtn=u=>`<button class="up" data-id="${u.id}"><span class="n"><span>${u.name}</span><span class="lv"></span></span><span class="v"></span><span class="c"></span></button>`;
 function buildUps(el,tab,wsList){
   if(tab==='wpn'){
-    const R=run,nxt=R?PICKS.find(w=>w>R.wave&&R.wpn.length<MAXW):PICKS[0];
-    const note=!R||R.wpn.length<MAXW?`<p class="empty">${R&&R.wpn.length?'Next weapon':'Your first extra weapon'} arrives at wave ${nxt??'–'}. Up to five weapons fire at once.</p>`:'';
-    el.innerHTML=(R?R.wpn.map(w=>`<div class="wh" style="color:${WEAP[w].col}">${WEAP[w].name}<span>${R.emp[w]?'empowered ×'+R.emp[w]:''}</span></div>`+WEAP[w].ups.map(upBtn).join('')).join(''):'')+note;return}
+    const R=run,nxt=R?(Math.floor(R.wave/PICK_EVERY)+1)*PICK_EVERY:PICK_EVERY;
+    const row=w=>{const ms=MODS.filter(m=>m.w===w&&md(m.id));return`<div class="wh" style="color:${WEAP[w].col}">${WEAP[w].name}<span>${ms.length?'':'no modifiers yet'}</span></div>`+
+      ms.map(m=>`<div class="mod"><b>${m.name} ${md(m.id)}/${m.max}</b><span>${m.d}</span></div>`).join('')};
+    el.innerHTML=`<p class="empty">Next pick at wave ${nxt}. Each pick offers 3 choices: new weapons (up to five at once) or modifiers.</p>`+(R?['gun',...R.wpn].map(row).join(''):'');return}
   el.innerHTML=UPS.filter(u=>u.tab===tab&&!u.w&&(wsList||!u.ws)).map(u=>`<button class="up" data-id="${u.id}"><span class="n"><span>${u.name}</span><span class="lv"></span></span><span class="v"></span><span class="c"></span></button>`).join('');
 }
 function refreshRunUps(){
@@ -956,7 +1005,7 @@ function start(d){
   d=d||{};
   if(d.save&&(d.save.t||0)>=(save.t||0))save=fix(d.save);
   buildUps($('runUps'),runTab,false);buildUps($('shopUps'),shopTab,true);
-  if(d.run&&d.run.lv){run={...d.run};run.sec=run.sec||0;applyTheme(run.sec);run.en=(run.en||[]).filter(e=>!e.dead);run.rings=run.rings||[];for(const k of['wpn','ms','orbs','bolts','booms','beams'])run[k]=run[k]||[];run.wp=run.wp||{};run.emp=run.emp||{};run.eid=run.eid||1e6;refreshAll();if(run.pick)showPick();else doPause()}
+  if(d.run&&d.run.lv){run={...d.run};run.sec=run.sec||0;applyTheme(run.sec);run.en=(run.en||[]).filter(e=>!e.dead);run.rings=run.rings||[];for(const k of['wpn','ms','orbs','bolts','booms','beams'])run[k]=run[k]||[];run.wp=run.wp||{};run.emp=run.emp||{};run.mods=run.mods||{};run.eid=run.eid||1e6;refreshAll();if(run.pick)showPick();else doPause()}
   else{refreshAll();show('menu')}
   resize();requestAnimationFrame(t=>{last=t;frame(t)});
 }
