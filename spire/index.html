@@ -67,6 +67,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .up{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:62px;display:grid;align-content:start;gap:2px;transition:transform .06s}
 .up:active{transform:scale(.97)}
 .up .n{font-size:13px;color:var(--ink);font-weight:600;display:flex;justify-content:space-between;gap:4px}
+.up .lv{white-space:nowrap;flex:none}
 .up .v{font-size:15px;font-weight:600;color:var(--ink)}
 .up .d{font-size:12px;line-height:1.25;color:var(--mute)}
 .up .c{font-size:14px;color:var(--gold);font-weight:700}
@@ -311,7 +312,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.17.0';
+const VERSION='0.18.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 // Game seconds per real second at 1× speed. Game rules count game seconds; anything shown to the player is divided by TS.
@@ -326,7 +327,7 @@ const clock=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60
 const UPS=[
  {id:'dmg',d:'Damage of each main gun bullet.',tab:'atk',name:'Damage',c0:6,g:1.16,wc:3,v:l=>4*(1+.35*l)*1.045**l,f:fmt},
  {id:'rate',d:'Main gun shots per second.',tab:'atk',name:'Attack speed',c0:9,g:1.19,wc:4,max:100,v:l=>1+.09*l,f:v=>(v*TS).toFixed(1)+'/s'},
- {id:'range',d:'How far the tower can shoot.',tab:'atk',name:'Range',c0:10,g:1.21,wc:4,max:45,v:l=>.40+.011*l,f:v=>Math.round(v*100)+'m'},
+ {id:'range',d:'How far the tower can shoot.',tab:'atk',name:'Range',c0:10,g:1.21,wc:4,max:45,capUp:.2,fm:v=>(v*100).toFixed(1)+'m',wd:'Range you start each run with. Also raises the max.',v:l=>.40+.011*l,f:v=>Math.round(v*100)+'m'},
  {id:'crit',d:'Chance a bullet lands a critical hit.',tab:'atk',name:'Crit chance',c0:14,g:1.22,wc:5,max:35,v:l=>.02*l,f:pct},
  {id:'critx',d:'How much harder critical hits land.',tab:'atk',name:'Crit damage',c0:14,g:1.2,wc:5,v:l=>1.5+.12*l,f:v=>'×'+v.toFixed(2)},
  {id:'multi',d:'Each barrel fires its own bullet every shot.',tab:'atk',name:'Extra barrels',c0:120,g:4.5,wc:60,wg:3,max:4,v:l=>1+l,f:v=>v+(v>1?' bullets per shot':' bullet per shot')},
@@ -789,7 +790,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&A
 // ---------- Run state ----------
 let run=null,paused=false;
 const lvl=id=>(save.perm[id]||0)+(run?.lv[id]||0);
-const cap=u=>u.max??Infinity;
+// wsMax: most Workshop levels. cap: most levels in a run, Workshop and in-run together; each Workshop level of an upgrade
+// with capUp raises that cap by capUp levels (it may be fractional, so the last in-run level can be a partial one).
+const wsMax=u=>u.max??Infinity;
+const cap=u=>wsMax(u)+(u.capUp||0)*(save.perm[u.id]||0);
+const lvTxt=(L,m)=>'Lv '+L+(m<Infinity?'/'+Math.ceil(m):'');
 const st=id=>{const u=U[id];return u.v(Math.min(lvl(id),cap(u)))};
 const permSt=id=>{const u=U[id];return u.v(Math.min(save.perm[id]||0,cap(u)))};
 const runCost=(u,k=run.lv[u.id]||0)=>Math.ceil(u.c0*u.g**k);
@@ -1084,7 +1089,7 @@ function autoBuy(){
   if(best&&run.cash>=bc){run.cash-=bc;addLv(best);uiDirty=true}
 }
 function wsBuy(u){
-  if((save.perm[u.id]||0)>=cap(u))return false;const c=wsCost(u);if(save.coins<c)return false;
+  if((save.perm[u.id]||0)>=wsMax(u))return false;const c=wsCost(u);if(save.coins<c)return false;
   save.coins-=c;save.perm[u.id]=(save.perm[u.id]||0)+1;return true;
 }
 function endRun(quit){
@@ -1231,12 +1236,12 @@ function buildUps(el,tab,wsList){
     const row=w=>{const ms=MODS.filter(m=>m.w===w&&md(m.id));return`<div class="wh" style="color:${WEAP[w].col}">${WEAP[w].name}<span>${ms.length?'':'no modifiers yet'}</span></div>`+
       ms.map(m=>`<div class="mod"><b>${m.name} ${md(m.id)}/${m.max}</b><span>${m.d}</span></div>`).join('')};
     el.innerHTML=`<p class="empty">Next pick at wave ${nxt}. Each pick offers 3 choices: new weapons (up to five at once) or modifiers.</p>`+(R?['gun',...R.wpn].map(row).join(''):'');return}
-  el.innerHTML=UPS.filter(u=>u.tab===tab&&!u.w&&(wsList||!u.ws)).map(upBtn).join('');
+  el.innerHTML=(wsList?'<p class="empty">Workshop levels are where each run starts. Levels bought during a run add on top, up to the same max.</p>':'')+UPS.filter(u=>u.tab===tab&&!u.w&&(wsList||!u.ws)).map(upBtn).join('');
 }
 function refreshRunUps(){
   if(!run)return;
   for(const b of $('runUps').querySelectorAll('.up')){const u=U[b.dataset.id],L=lvl(u.id),mx=L>=cap(u);
-    const cur=st(u.id);b.querySelector('.lv').textContent='Lv '+L;
+    const cur=st(u.id);b.querySelector('.lv').textContent=lvTxt(L,cap(u));
     if(mx){b.querySelector('.v').textContent=u.f(cur);b.querySelector('.c').textContent='MAX';b.classList.add('max');b.classList.remove('no');continue}
     const {m,c}=plan(u,save.set.buy),nx=u.v(Math.min(L+m,cap(u)));
     b.querySelector('.v').textContent=u.f(cur)+' → '+u.f(nx);
@@ -1245,8 +1250,9 @@ function refreshRunUps(){
 }
 function refreshShop(){
   $('sCoins').textContent='◆'+fmt(save.coins);
-  for(const b of $('shopUps').children){const u=U[b.dataset.id],L=save.perm[u.id]||0,mx=L>=cap(u),cur=u.v(Math.min(L,cap(u)));
-    b.querySelector('.lv').textContent='Lv '+L;
+  for(const b of $('shopUps').querySelectorAll('.up')){const u=U[b.dataset.id],L=save.perm[u.id]||0,mx=L>=wsMax(u),cur=u.v(L);
+    b.querySelector('.lv').textContent=lvTxt(L,wsMax(u));
+    if(u.capUp)b.querySelector('.d').textContent=u.wd+' Max in a run: '+u.fm(u.v(cap(u)))+(mx?'':' → '+u.fm(u.v(cap(u)+u.capUp)));
     if(mx){b.querySelector('.v').textContent=u.f(cur);b.querySelector('.c').textContent='MAX';b.classList.add('max');b.classList.remove('no');continue}
     const c=wsCost(u);b.querySelector('.v').textContent=u.f(cur)+' → '+u.f(u.v(L+1));
     b.querySelector('.c').textContent='◆'+fmt(c);b.classList.toggle('no',save.coins<c);b.classList.remove('max')}

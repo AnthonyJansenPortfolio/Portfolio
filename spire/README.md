@@ -106,6 +106,13 @@ headers, in this order:
   going across page updates. All `self.claude` use is optional, so the
   GitHub Pages copy works without it.
 
+## Upgrade caps
+
+Workshop and in-run levels add together. `wsMax(u)` (= `u.max`) limits Workshop
+levels; `cap(u)` limits the total in a run. An upgrade with `capUp` (Range only)
+gains that many extra cap levels per Workshop level: Range tops out at 90m plus
+0.22m per Workshop level, 99m at level 45. Keep it under 100m, the arena edge.
+
 ## Balance
 
 All difficulty knobs are in `K` (Run state section) plus the per-sector `hm`,

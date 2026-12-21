@@ -7,6 +7,11 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.18.0
+
+- **Workshop Range raises your max.** Each Workshop level now also raises the most Range you can reach in a run, from 90m up to 99m. Before, Workshop and in-run levels shared a fixed 90m max, so permanent Range only saved a little cash.
+- Upgrades with a max now show it, like "Lv 32/45", in the Workshop and during a run. The Workshop also explains how permanent and in-run levels add together.
+
 ## 0.17.0
 
 - **The old 4× speed is now the normal 1×.** The speed button switches between 1×, 1.5× and 2×. The slower speeds are gone. Everyone starts at the new 1×, so if you played at 4× nothing feels different.
