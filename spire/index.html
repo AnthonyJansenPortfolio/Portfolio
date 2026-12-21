@@ -272,7 +272,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.13.0';
+const VERSION='0.14.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -349,6 +349,9 @@ const MOD={};MODS.forEach(m=>MOD[m.id]=m);
 const PICK_EVERY=3,MAXW=4;
 const md=id=>run?.mods?.[id]||0;
 const wmul=()=>K.wd*permSt('wmast');
+// Extra weapons also grow with the main gun's fire power (shots per second × barrels × average crit), to the power K.wf,
+// so they keep a real share of the damage all run instead of falling behind as Attack speed and barrels go up.
+const wfire=()=>(st('rate')*st('multi')*(1+st('crit')*(st('critx')-1)))**K.wf;
 const WS={
  missile:()=>({dmg:2.4*(1+.4*md('m_dmg')),rad:.09*(1+.3*md('m_rad')),cd:2.8*.75**md('m_cd'),n:1+md('m_salvo'),cl:2*md('m_cluster')}),
  tesla:()=>({dmg:1.3*(1+.4*md('t_dmg')),chain:3+2*md('t_arc'),cd:1.8*.75**md('t_cd'),reach:.24*(1+.5*md('t_reach')),stun:.15*md('t_stun')}),
@@ -371,15 +374,15 @@ const SECT=[
   mus:{s:1}},
  {name:'Deep Tide',blurb:'Currents pull shapes into spirals. The Kraken circles.',ui:['#061a26','#0b2738','#12384f','#1d5270'],bg:['#0f4a5c','#0a2a3d','#04121c'],bossBg:'#0d5c6e',ring:'120,220,255',star:'170,230,255',
   col:{sq:'#ff8fa3',tri:'#ffd6a5',pent:'#9b8cff',dia:'#fdffb6',hex:'#ffadad',mini:'#ffc6d0'},
-  mv:{straight:3,spiral:6,zig:2},bosses:['kraken','summ'],hm:16,dm:3.2,cm:2.8,
+  mv:{straight:3,spiral:6,zig:2},bosses:['kraken','summ'],hm:20,dm:3.2,cm:2.8,
   mus:{s:2}},
  {name:'Glacier',blurb:'Shapes circle before they strike. The Prism shatters.',ui:['#0e1726','#172338','#22324f','#34496e'],bg:['#3d5a80','#1f2f4a','#0c1424'],bossBg:'#5a7aa8',ring:'220,240,255',star:'255,255,255',
   col:{sq:'#e63946',tri:'#ffb4a2',pent:'#9d79bc',dia:'#ff7b00',hex:'#f15bb5',mini:'#f28482'},
-  mv:{straight:3,orbit:5,zig:2,spiral:1},bosses:['prism','boss'],hm:64,dm:5.8,cm:4.6,
+  mv:{straight:3,orbit:5,zig:2,spiral:1},bosses:['prism','boss'],hm:130,dm:5.8,cm:4.6,
   mus:{s:3}},
  {name:'Solar Core',blurb:'Every pattern at once. The Eclipse shields itself.',ui:['#140d00','#211600','#33240a','#57401a'],bg:['#6b4a00','#2b1d00','#0d0800'],bossBg:'#8a5a00',ring:'255,220,120',star:'255,240,200',
   col:{sq:'#00f5d4',tri:'#9bf6ff',pent:'#f15bb5',dia:'#00bbf9',hex:'#fee440',mini:'#b8f2e6'},
-  mv:{straight:2,zig:2,spiral:2,orbit:2,dash:2},bosses:['eclipse','summ'],hm:256,dm:10,cm:7.5,
+  mv:{straight:2,zig:2,spiral:2,orbit:2,dash:2},bosses:['eclipse','summ'],hm:420,dm:10,cm:7.5,
   mus:{s:4}},
 ];
 const BOSSNAME={boss:'The Warden',summ:'The Summoner',forge:'The Forge',kraken:'The Kraken',prism:'The Prism',eclipse:'The Eclipse'};
@@ -768,8 +771,9 @@ const TYPES={
 const ecol=e=>TH.col[e.k]||TYPES[e.k].col;
 function pickMove(w){const m=TH.mv,keys=Object.keys(m).filter(k=>k==='straight'||w>=4);let s=keys.reduce((a,k)=>a+m[k],0)*Math.random();for(const k of keys){if((s-=m[k])<0)return k}return'straight'}
 const BSP=.42,TR=.07,WL=20,OC_CD=50,OC_T=8,NOVA_CD=40;
-// Balance knobs: enemy health growth, enemy damage growth, cash growth, Nova damage and knockback, weapon damage scale.
-const K={hg:1.16,hg2:1.28,hl:.06,dg:1.1,cg:1.06,nova:4,nk:.1,oc:2,wd:1};
+// Balance knobs: enemy health growth (hg, hg2 after wave 10, hl), enemy damage growth, cash growth, Nova damage and knockback,
+// weapon damage scale (wd) and how much weapons grow with main gun fire power (wf), boss size (bs) and boss health (bh).
+const K={hg:1.16,hg2:1.305,hl:.06,dg:1.1,cg:1.06,nova:4,nk:.1,oc:2,wd:1,wf:.57,bs:1.5,bh:1.6};
 const hpm=w=>5*K.hg**(Math.min(w,10)-1)*K.hg2**Math.max(0,w-10)*(1+K.hl*(w-1));
 const dmm=w=>1.6*K.dg**(w-1)*(1+.03*(w-1));
 const cashm=w=>2*K.cg**(w-1)*(1+.1*(w-1));
@@ -824,9 +828,9 @@ function pickType(w,sw){
   for(const [k,v] of t){if((s-=v)<0)return k}return'sq';
 }
 function spawn(k,x,y){
-  const T=TYPES[k],w=run.wave,a=Math.random()*Math.PI*2,SE=SECT[run.sec],h=hpm(w)*T.hp*SE.hm;
+  const T=TYPES[k],w=run.wave,a=Math.random()*Math.PI*2,SE=SECT[run.sec],h=hpm(w)*T.hp*SE.hm*(T.boss?K.bh:1);
   const mv=T.mv||(T.boss||k==='mini'||k==='shard'?'straight':T.ranged?(SE.mv.orbit&&w>=4?'orbit':'straight'):pickMove(w));
-  const e={id:++run.eid,k,x:x??Math.cos(a)*1.06,y:y??Math.sin(a)*1.06,hp:h,mhp:h,spd:T.spd*(1+Math.min(.6,w*.006)),dmg:dmm(w)*T.dmg*SE.dm,r:T.r,cash:T.cash*cashm(w),atk:.4,fire:1,sum:2.5,rot:Math.random()*6,flash:0,
+  const e={id:++run.eid,k,x:x??Math.cos(a)*1.06,y:y??Math.sin(a)*1.06,hp:h,mhp:h,spd:T.spd*(1+Math.min(.6,w*.006)),dmg:dmm(w)*T.dmg*SE.dm,r:T.r*(T.boss?K.bs:1),cash:T.cash*cashm(w),atk:.4,fire:1,sum:2.5,rot:Math.random()*6,flash:0,
     mv,dir:Math.random()<.5?-1:1,ph:Math.random()*6.28,orb:T.ranged?.5:.5+Math.random()*.2,ot:T.orbitT||3+Math.random()*4,mt:Math.random()*2,blk:4,shT:0};
   run.en.push(e);return e;
 }
@@ -979,7 +983,7 @@ function explode(x,y,rad,dmg,cl=0){
 const ORB_V=.6,ORB_TURN=2.5;
 const segDist=(px,py,x2,y2)=>{const L=x2*x2+y2*y2||1,t=Math.max(0,Math.min(1,(px*x2+py*y2)/L));return Math.hypot(px-t*x2,py-t*y2)};
 function stepWeapons(dt,range){
-  const R=run,g=gun()*wmul(),byId=new Map(R.en.map(e=>[e.id,e]));
+  const R=run,g=gun()*wmul()*wfire(),byId=new Map(R.en.map(e=>[e.id,e]));
   R.beams=[];
   for(const w of R.wpn){const s=R.wp[w],P=WS[w]();
     if(w==='missile'){s.cd-=dt;if(s.cd<=0){const c=nearest(8,range+.3);

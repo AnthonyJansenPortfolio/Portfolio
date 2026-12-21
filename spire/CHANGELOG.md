@@ -7,6 +7,12 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.14.0
+
+- **Extra weapons matter much more.** They used to get stronger only from the main gun's Damage, so by mid-run the main gun did about 90% of the work. Now they also grow with your Attack speed, Extra barrels and crits. With four weapons they do about half of your damage.
+- To keep the challenge the same, shapes gain health a little faster after wave 10. Deep Tide, Glacier and Solar Core shapes also have more health. Your best runs should end around the same wave as before.
+- **Bosses are bigger and tougher:** 50% larger and 60% more health.
+
 ## 0.13.0
 
 - **Plasma is much better at hitting things.** Orbs now aim ahead of moving shapes, curve toward them in flight, fly faster and are a bit bigger. After passing through a shape, an orb turns toward the next nearby one. Each hit does a little less damage so Plasma doesn't outshine the other weapons; overall it now does about as much damage as Missiles.

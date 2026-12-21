@@ -121,8 +121,15 @@ random picks, and prints the waves reached. Targets in Nebula (0.9.0):
 | 2,000 | ~41 |
 | 10,000 | ~46 |
 
-Harder sectors at 10,000 coins: Ember ~41, Deep Tide ~33, Glacier ~27,
-Solar Core ~12. Solar Core reaches ~25 at about 40,000 coins.
+Harder sectors at 10,000 coins (0.14.0): Ember ~39, Deep Tide ~32, Glacier ~26,
+Solar Core ~12–21 (its first boss at wave 10 is a wall). Solar Core reaches ~25
+at about 40,000 coins.
+
+Weapon share (0.14.0): with four extra weapons, they do about half of all
+damage. Weapons scale with main gun Damage and, through `wfire()`, with fire
+power to the power `K.wf`. Raising `K.wf` gives them a bigger share but lengthens runs,
+so retune `K.hg2` and the sector `hm` after changing it. Bosses use `K.bs` (size)
+and `K.bh` (health).
 
 Watch for crowd control that can stall enemies forever (knockback and slows
 are capped for this reason) and for anything that scales with enemy health,
