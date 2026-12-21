@@ -129,6 +129,9 @@ which makes runs endless.
 - **Status bar:** the page uses `viewport-fit=cover` with a translucent status
   bar, so anything at the top or bottom edges needs `env(safe-area-inset-*)`
   padding.
+  Home-screen apps on recent iOS also blur a strip about 35pt below the status
+  bar, so the HUD and overlays use `safe-area-inset-top × 1.6` as top padding.
+  Don't reduce it: the owner saw the wave counter blurred twice.
 - **Audio** starts on the first tap (`audioInit`). The iPhone silent switch
   mutes it.
 - **Updates:** `sw.js` is network first, so a reload gets the new build. The

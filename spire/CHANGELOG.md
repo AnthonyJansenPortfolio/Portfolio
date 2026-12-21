@@ -7,6 +7,10 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.7.1
+
+- Moved the top bar further down. iPhones blur a strip below the status bar in home-screen apps, and the wave counter sat inside it.
+
 ## 0.7.0
 
 - Extra barrels now sit side by side, and every barrel fires its own bullet on every shot, even at a single target.
