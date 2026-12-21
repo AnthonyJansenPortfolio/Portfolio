@@ -131,7 +131,12 @@ which makes runs endless.
   padding.
   Home-screen apps on recent iOS also blur a strip about 35pt below the status
   bar, so the HUD and overlays use `safe-area-inset-top × 1.6` as top padding.
-  Don't reduce it: the owner saw the wave counter blurred twice.
+  That wasn't enough, so since 0.7.2 the status bar style is `black` (solid):
+  the page starts below the status bar and the inset is 0. iOS only applies a
+  status bar style change when the app is re-added to the home screen.
+- **Reinstalling wipes the save:** each home-screen install has its own
+  storage. Settings → Transfer gives a save code (`SPIRE1:` + base64 JSON) to
+  copy out and load back in. Keep `decSave` able to read old codes.
 - **Audio** starts on the first tap (`audioInit`). The iPhone silent switch
   mutes it.
 - **Updates:** `sw.js` is network first, so a reload gets the new build. The

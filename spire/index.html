@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#140f2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Spire">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -90,6 +90,8 @@ p{margin:0;color:var(--mute)}
 .ms{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:10px;padding:10px 12px;align-items:center}
 .ms b{font-weight:600}.ms span{color:var(--gold);font-weight:700;white-space:nowrap}
 .ms.done{opacity:.55}.ms.done span{color:var(--good)}
+#xCode{width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:16px/1.3 ui-monospace,monospace;resize:none;-webkit-user-select:text;user-select:text}
+#xMsg{min-height:1em;color:var(--good)}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute)}
 input[type=range]{width:55%;accent-color:var(--good);height:32px}
 .new{color:var(--gold);font-weight:700}
@@ -226,6 +228,15 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
     </div>
   </div></div>
 
+  <div class="ov" id="xfer"><div class="card">
+    <h2>Transfer progress</h2>
+    <p>Copy your save code before deleting the app, then load it into the new install. The code holds your coins, Workshop levels, records and settings.</p>
+    <button class="big" id="xCopy">Copy save code</button>
+    <textarea id="xCode" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a save code here"></textarea>
+    <button class="sec" id="xLoad">Load pasted code</button>
+    <p id="xMsg"></p>
+    <button class="sec" id="xBack">Back</button>
+  </div></div>
   <div class="ov" id="settings"><div class="card">
     <h2>Settings</h2>
     <p class="ver">Spire version <span class="vnum"></span></p>
@@ -234,6 +245,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
     <div class="toggle"><span>Use abilities automatically</span><button class="pill" id="tAutoAb">Off</button></div>
     <div class="toggle"><span>Damage numbers</span><button class="pill" id="tNums">On</button></div>
     <div class="toggle"><span>Screen shake</span><button class="pill" id="tShake">On</button></div>
+    <div class="toggle"><span>Move progress to another install</span><button class="pill" id="tXfer">Transfer</button></div>
     <div class="toggle"><span>Reset all progress</span><button class="pill" id="tReset" style="color:var(--acc)">Reset</button></div>
     <p style="font-size:13px">No sound on iPhone? Check that the ring/silent switch isn't on silent.</p>
     <button class="sec" id="bSetBack">Back</button>
@@ -243,7 +255,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.7.1';
+const VERSION='0.7.2';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -978,6 +990,16 @@ $('bRec').onclick=()=>{sfx('click');refreshRec();show('rec')};
 $('bRecBack').onclick=()=>{sfx('click');show('menu')};
 function openSet(from){sfx('click');setFrom=from;refreshCtl();show('settings')}
 $('bSet').onclick=()=>openSet('menu');$('bPauseSet').onclick=()=>openSet('pause');
+// Save codes: "SPIRE1:" + base64 of the save JSON. Used to move progress between installs.
+const encSave=()=>'SPIRE1:'+btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+function decSave(c){c=String(c||'').trim();if(!c.startsWith('SPIRE1:'))return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(7)))));return o&&typeof o==='object'&&typeof o.coins==='number'?fix(o):null}catch(e){return null}}
+$('tXfer').onclick=()=>{sfx('click');$('xCode').value='';$('xMsg').textContent='';show('xfer')};
+$('xBack').onclick=()=>{sfx('click');show('settings')};
+$('xCopy').onclick=async()=>{const c=encSave();$('xCode').value=c;let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(e){}
+  if(!ok){$('xCode').focus();$('xCode').select()}
+  $('xMsg').textContent=ok?'Copied. Paste it into Notes to keep it safe.':'Select the code above and copy it.';sfx('buy')};
+$('xLoad').onclick=()=>{const n=decSave($('xCode').value);if(!n){$('xMsg').textContent="That doesn't look like a Spire save code.";sfx('nope');return}
+  if(run&&!run.over){run.over=true;run=null}save=n;persist();applyTheme(save.sector);refreshAll();$('xMsg').textContent='Progress loaded: '+fmt(save.coins)+' coins, best wave '+save.best+'.';sfx('ms')};
 $('bSetBack').onclick=()=>{sfx('click');resetArm=false;$('tReset').textContent='Reset';show(setFrom)};
 $('rMusic').oninput=e=>{save.set.music=e.target.value/100;audioVol()};
 $('rSfx').oninput=e=>{save.set.sfx=e.target.value/100;audioVol()};

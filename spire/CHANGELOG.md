@@ -7,6 +7,11 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.7.2
+
+- The status bar is now solid, and the game starts below it, so iOS has nothing to blur. Takes effect after removing Spire from the home screen and adding it again.
+- Settings → Transfer: copy a save code and load it into another install, so progress survives reinstalling.
+
 ## 0.7.1
 
 - Moved the top bar further down. iPhones blur a strip below the status bar in home-screen apps, and the wave counter sat inside it.
