@@ -106,6 +106,15 @@ headers, in this order:
   going across page updates. All `self.claude` use is optional, so the
   GitHub Pages copy works without it.
 
+## Feel and run systems (0.19.0)
+
+- **Last Stand** (`lastStand`, `LS_AT`, `LS_T`): once per run (`run.ls`). It caps the hit and shields (`run.inv`); it must never heal.
+- **Evolutions** (`EVO`, `EVO_AT`): `choose()` sets `run.evo[w]`; the effects live in `stepWeapons` (main gun: in `step`).
+- **Damage by source:** `hurt` credits `run.src[dsrc]`. Set `dsrc` before dealing damage from anything new, then put it back to `'gun'`. Frostbite's extra damage is credited to Cryo.
+- **Slow motion:** `run.slow` is real seconds at 20% speed. **Rush:** `rushing()` doubles easy waves through `gspd()`.
+- **Death scene:** `endRun(false)` sets `run.endT`; `frame` plays effects with `fxStep` until it runs out, then shows the summary.
+- With the owner's Workshop these add about 2-3 waves in each sector.
+
 ## Upgrade caps
 
 Workshop and in-run levels add together. `wsMax(u)` (= `u.max`) limits Workshop

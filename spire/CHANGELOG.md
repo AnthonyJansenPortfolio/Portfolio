@@ -7,6 +7,23 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.19.0
+
+- **Last Stand.** Once per run, the hit that would drop you under 25% health stops there. Everything is thrown back and the tower is shielded for a moment. It never gives health back.
+- **Weapon evolutions.** Collect 5 modifier levels for a weapon and it evolves. Pick cards show how close you are.
+  - Missiles: **Nuke**, a giant warhead every 4th volley.
+  - Tesla coil: **Thunderstorm**, lightning strikes from above.
+  - Laser: **Meltdown**, shapes killed by the beam explode.
+  - Plasma: **Supernova**, orbs detonate after passing through 3 shapes.
+  - Cryo field: **Flash freeze**, everything in the field freezes solid every few seconds.
+  - Main gun: **Starburst**, bullets in every direction every 12th shot.
+- **Long shots.** Bullets do up to about 60% more damage to far shapes.
+- **Bosses feel like bosses:** health bars on screen, and a slow-motion finish when one falls.
+- **Rerolls.** Two per run for weapon picks, plus one for every boss you defeat.
+- **Faster start.** Waves below half your best run at double speed until something hits you. You can turn it off in Settings.
+- The tower now explodes before the summary shows, and the summary lists what finished you off and how much damage each weapon did.
+- Hits on the same shape add up in one damage number instead of piling up, and the barrels kick when they fire.
+
 ## 0.18.0
 
 - **Workshop Range raises your max.** Each Workshop level now also raises the most Range you can reach in a run, from 90m up to 99m. Before, Workshop and in-run levels shared a fixed 90m max, so permanent Range only saved a little cash.
