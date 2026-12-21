@@ -50,13 +50,14 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .tabs button{flex:1;height:40px;padding:0 2px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:600;font-size:14px;color:var(--mute)}
 .tabs button.on{background:var(--card);color:var(--ink);border-color:#5a4fb0}
 .tabs .pill{flex:0 0 auto;border-radius:10px;height:40px;background:transparent;color:var(--gold)}
-.ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:32vh;max-height:32dvh;overflow-y:auto;overscroll-behavior:contain}
-.up{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:62px;display:grid;gap:1px;transition:transform .06s}
+.ups{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:32vh;max-height:32dvh;overflow-y:auto;overscroll-behavior:contain}
+.up{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:62px;display:grid;align-content:start;gap:2px;transition:transform .06s}
 .up:active{transform:scale(.97)}
-.up .n{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:4px}
-.up .v{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up .n{font-size:13px;color:var(--ink);font-weight:600;display:flex;justify-content:space-between;gap:4px}
+.up .v{font-size:15px;font-weight:600;color:var(--ink)}
+.up .d{font-size:12px;line-height:1.25;color:var(--mute)}
 .up .c{font-size:14px;color:var(--gold);font-weight:700}
-.up.no{opacity:.5}
+.up.no .c{color:var(--mute)}.up.no{opacity:.8}
 .up.max .c{color:var(--good)}
 .wh{grid-column:1/-1;font-weight:700;font-size:14px;padding:4px 2px 0;display:flex;justify-content:space-between}
 .wh span{color:var(--mute);font-weight:500}
@@ -261,7 +262,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.9.0';
+const VERSION='0.9.1';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -272,23 +273,23 @@ const clock=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60
 // ---------- Upgrades ----------
 // v(level) gives the stat. Workshop levels and in-run levels add together; in-run cost only counts in-run levels.
 const UPS=[
- {id:'dmg',tab:'atk',name:'Damage',c0:6,g:1.16,wc:3,v:l=>4*(1+.35*l)*1.045**l,f:fmt},
- {id:'rate',tab:'atk',name:'Attack speed',c0:9,g:1.19,wc:4,max:100,v:l=>1+.09*l,f:v=>v.toFixed(2)+'/s'},
- {id:'range',tab:'atk',name:'Range',c0:10,g:1.21,wc:4,max:45,v:l=>.40+.011*l,f:v=>Math.round(v*100)+'m'},
- {id:'crit',tab:'atk',name:'Crit chance',c0:14,g:1.22,wc:5,max:35,v:l=>.02*l,f:pct},
- {id:'critx',tab:'atk',name:'Crit damage',c0:14,g:1.2,wc:5,v:l=>1.5+.12*l,f:v=>'×'+v.toFixed(2)},
- {id:'multi',tab:'atk',name:'Extra barrels',c0:120,g:4.5,wc:60,wg:3,max:4,v:l=>1+l,f:v=>v+(v>1?' bullets per shot':' bullet per shot')},
+ {id:'dmg',d:'Damage of each main gun bullet.',tab:'atk',name:'Damage',c0:6,g:1.16,wc:3,v:l=>4*(1+.35*l)*1.045**l,f:fmt},
+ {id:'rate',d:'Main gun shots per second.',tab:'atk',name:'Attack speed',c0:9,g:1.19,wc:4,max:100,v:l=>1+.09*l,f:v=>v.toFixed(2)+'/s'},
+ {id:'range',d:'How far the tower can shoot.',tab:'atk',name:'Range',c0:10,g:1.21,wc:4,max:45,v:l=>.40+.011*l,f:v=>Math.round(v*100)+'m'},
+ {id:'crit',d:'Chance a bullet lands a critical hit.',tab:'atk',name:'Crit chance',c0:14,g:1.22,wc:5,max:35,v:l=>.02*l,f:pct},
+ {id:'critx',d:'How much harder critical hits land.',tab:'atk',name:'Crit damage',c0:14,g:1.2,wc:5,v:l=>1.5+.12*l,f:v=>'×'+v.toFixed(2)},
+ {id:'multi',d:'Each barrel fires its own bullet every shot.',tab:'atk',name:'Extra barrels',c0:120,g:4.5,wc:60,wg:3,max:4,v:l=>1+l,f:v=>v+(v>1?' bullets per shot':' bullet per shot')},
  // Health is fixed for a run: Workshop only, and nothing heals the tower during a run.
- {id:'hp',tab:'def',name:'Health',ws:true,wc:3,v:l=>20*(1+.3*l)*1.045**l,f:fmt},
- {id:'armor',tab:'def',name:'Armor',c0:12,g:1.21,wc:5,max:40,v:l=>1-.975**l,f:pct},
- {id:'thorns',tab:'def',name:'Thorns',c0:18,g:1.2,wc:6,max:40,v:l=>.4*l,f:v=>fmt(v*gun())+' per hit'},
- {id:'pulse',tab:'def',name:'Shockwave',c0:40,g:1.3,wc:8,max:25,v:l=>l?Math.max(6,15-.36*l):0,f:v=>v?'every '+v.toFixed(1)+'s':'off'},
- {id:'cash',tab:'util',name:'Cash per kill',c0:10,g:1.19,wc:4,v:l=>1+.12*l,f:v=>'×'+v.toFixed(2)},
- {id:'interest',tab:'util',name:'Wave interest',c0:16,g:1.24,wc:5,max:25,v:l=>.01*l,f:pct},
- {id:'coin',tab:'util',name:'Coins per wave',c0:30,g:1.28,wc:6,max:40,v:l=>1+.1*l,f:v=>'×'+v.toFixed(1)},
- {id:'start',tab:'util',name:'Starting cash',ws:true,wc:5,max:60,v:l=>l*l*4+l*8,f:v=>'$'+fmt(v)},
- {id:'abcd',tab:'util',name:'Ability cooldown',ws:true,wc:8,max:25,v:l=>.02*l,f:v=>'-'+pct(v)},
- {id:'wmast',tab:'atk',name:'Weapon power',ws:true,wc:8,max:60,v:l=>1+.06*l,f:v=>'×'+v.toFixed(2)},
+ {id:'hp',d:'Tower health for each run. Nothing heals it during a run.',tab:'def',name:'Health',ws:true,wc:3,v:l=>20*(1+.3*l)*1.045**l,f:fmt},
+ {id:'armor',d:'Cuts the damage the tower takes from every hit.',tab:'def',name:'Armor',c0:12,g:1.21,wc:5,max:40,v:l=>1-.975**l,f:pct},
+ {id:'thorns',d:'Shapes take this much damage each time they hit the tower.',tab:'def',name:'Thorns',c0:18,g:1.2,wc:6,max:40,v:l=>.4*l,f:v=>fmt(v*gun())+' dmg'},
+ {id:'pulse',d:'A blast every few seconds that damages and pushes back nearby shapes.',tab:'def',name:'Shockwave',c0:40,g:1.3,wc:8,max:25,v:l=>l?Math.max(6,15-.36*l):0,f:v=>v?v.toFixed(1)+'s':'off'},
+ {id:'cash',d:'More cash from every shape destroyed.',tab:'util',name:'Cash per kill',c0:10,g:1.19,wc:4,v:l=>1+.12*l,f:v=>'×'+v.toFixed(2)},
+ {id:'interest',d:'Bonus cash after each wave, based on the cash you are holding.',tab:'util',name:'Wave interest',c0:16,g:1.24,wc:5,max:25,v:l=>.01*l,f:pct},
+ {id:'coin',d:'More coins earned for every wave cleared.',tab:'util',name:'Coins per wave',c0:30,g:1.28,wc:6,max:40,v:l=>1+.1*l,f:v=>'×'+v.toFixed(1)},
+ {id:'start',d:'Cash you begin each run with.',tab:'util',name:'Starting cash',ws:true,wc:5,max:60,v:l=>l*l*4+l*8,f:v=>'$'+fmt(v)},
+ {id:'abcd',d:'Overcharge and Nova recharge faster.',tab:'util',name:'Ability cooldown',ws:true,wc:8,max:25,v:l=>.02*l,f:v=>'-'+pct(v)},
+ {id:'wmast',d:'Damage of every extra weapon (not the main gun).',tab:'atk',name:'Weapon power',ws:true,wc:8,max:60,v:l=>1+.06*l,f:v=>'×'+v.toFixed(2)},
 ];
 const U={};UPS.forEach(u=>U[u.id]=u);
 
@@ -911,14 +912,14 @@ function drawTower(c,t){
 // ---------- UI ----------
 let runTab='atk',shopTab='atk',uiDirty=true,uiT=0,msT=0,touchT=0;
 function show(id){for(const o of document.querySelectorAll('.ov'))o.classList.toggle('show',o.id===id);document.body.classList.toggle('idle',!run||run.over)}
-const upBtn=u=>`<button class="up" data-id="${u.id}"><span class="n"><span>${u.name}</span><span class="lv"></span></span><span class="v"></span><span class="c"></span></button>`;
+const upBtn=u=>`<button class="up" data-id="${u.id}"><span class="n"><span>${u.name}</span><span class="lv"></span></span><span class="d">${u.d||''}</span><span class="v"></span><span class="c"></span></button>`;
 function buildUps(el,tab,wsList){
   if(tab==='wpn'){
     const R=run,nxt=R?(Math.floor(R.wave/PICK_EVERY)+1)*PICK_EVERY:PICK_EVERY;
     const row=w=>{const ms=MODS.filter(m=>m.w===w&&md(m.id));return`<div class="wh" style="color:${WEAP[w].col}">${WEAP[w].name}<span>${ms.length?'':'no modifiers yet'}</span></div>`+
       ms.map(m=>`<div class="mod"><b>${m.name} ${md(m.id)}/${m.max}</b><span>${m.d}</span></div>`).join('')};
     el.innerHTML=`<p class="empty">Next pick at wave ${nxt}. Each pick offers 3 choices: new weapons (up to five at once) or modifiers.</p>`+(R?['gun',...R.wpn].map(row).join(''):'');return}
-  el.innerHTML=UPS.filter(u=>u.tab===tab&&!u.w&&(wsList||!u.ws)).map(u=>`<button class="up" data-id="${u.id}"><span class="n"><span>${u.name}</span><span class="lv"></span></span><span class="v"></span><span class="c"></span></button>`).join('');
+  el.innerHTML=UPS.filter(u=>u.tab===tab&&!u.w&&(wsList||!u.ws)).map(upBtn).join('');
 }
 function refreshRunUps(){
   if(!run)return;

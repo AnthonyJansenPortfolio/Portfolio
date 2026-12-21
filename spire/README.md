@@ -54,7 +54,7 @@ headers, in this order:
 | Section | Contents |
 |---|---|
 | (top) | `VERSION`, save key `KEY`, number formatting `fmt`, `pct`, `clock`. |
-| Upgrades | `UPS`: every upgrade. `v(level)` gives the stat. Workshop levels and in-run levels add together. `ws:true` means Workshop only. |
+| Upgrades | `UPS`: every upgrade. `d` is the one-line description shown on its card; give every new upgrade one. `v(level)` gives the stat. Workshop levels and in-run levels add together. `ws:true` means Workshop only. |
 | Weapons and modifiers | `WEAP` (names, colors), `MODS` (28 modifiers), `WS` (live stats for each weapon from its modifiers), `PICK_EVERY`, `MAXW`. |
 | Sectors | `SECT`: the 5 sectors, `UNLOCK`, `BOSSNAME`, `applyTheme`. |
 | Milestones | `MS`: goals with coin rewards. |

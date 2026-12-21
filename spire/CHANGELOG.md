@@ -7,6 +7,11 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.9.1
+
+- Every upgrade card now says what the upgrade does.
+- Workshop cards no longer stretch to fill the screen, values wrap instead of being cut off, and upgrades you can't afford yet are easier to read.
+
 ## 0.9.0
 
 - Health is now fixed for each run. Nothing heals the tower or raises its health during waves.
