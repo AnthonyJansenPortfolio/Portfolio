@@ -7,6 +7,14 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.11.0
+
+- New music: an original instrumental J-rock song for each sector, with guitar, bass, drums, piano and a lead melody. Each song has an intro, verse, build-up and chorus.
+- Bosses have their own faster, heavier theme. When a boss falls, the music jumps back in at the chorus.
+- The menu plays a soft piano version of the sector's chorus.
+- Picks and pauses no longer restart the music: the song keeps going quietly and comes back in where it was.
+- Each sector has its own key, tempo and sound: Nebula is classic rock, Ember Rift is fast and heavy, Deep Tide is slower and half-time, Glacier is dance-rock with a bell lead, Solar Core is the fastest.
+
 ## 0.10.0
 
 - New game screen with a bigger arena. The top bar is gone: the edge of the arena is now your health bar, and the gold arc around it fills as the wave goes on (orange before a boss).

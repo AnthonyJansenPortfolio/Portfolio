@@ -59,7 +59,7 @@ headers, in this order:
 | Sectors | `SECT`: the 5 sectors, `UNLOCK`, `BOSSNAME`, `applyTheme`. |
 | Milestones | `MS`: goals with coin rewards. |
 | Save | `fresh()` (save shape), `fix()` (migrates old saves), `persist()`, Claude account sync. |
-| Audio | Synthesized with Web Audio, no files. `sfx(name)`, `GAP` (per-sound throttle), `Music` scheduler. |
+| Audio | Synthesized with Web Audio, no files. `sfx(name)`, `GAP` (per-sound throttle). Music (0.11.0): `SONG` holds original chord progressions and melodies (`[step, length, semitones above the key]` per 16-step bar), `FORM` the song order (intro, A, B, C), `DR` drum patterns, `note()` an enveloped synth voice. `Music.play` arranges guitar (through the `AU.gtr` distortion bus), bass, drums, piano and lead (`AU.lead`, with echo). Each sector's `mus` sets `key`, `bpm`, `lead` sound, drum style `dr` and guitar drive `dist`. `Music.level` (0 menu, 1 waves, 2 boss) switches at bar lines; `Music.duck` (picks and pauses) keeps the song's place and plays only lead and chords. |
 | Run state | `run` object, `st(id)` (current stat), costs, `TYPES` (enemies and bosses), `K` (balance knobs), `newRun`, `startWave`, picks, `spawn`. |
 | Simulation | `step(dt)`: movement, firing, weapons (`stepWeapons`), damage (`hurt`), kills (`kill`), `autoBuy`, `endRun`. |
 | Run end, milestone checks, toasts | `checkMs`, `toast`. |
