@@ -311,9 +311,11 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.16.0';
+const VERSION='0.17.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
+// Game seconds per real second at 1× speed. Game rules count game seconds; anything shown to the player is divided by TS.
+const TS=4,SPEEDS=[1,1.5,2],gspd=()=>TS*(save.set.spd||1);
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
 const fmt=n=>{if(!isFinite(n))return'∞';const a=Math.abs(n);if(a<1000)return a<10&&a%1>.05?a.toFixed(1):String(Math.floor(a));let i=-1,x=a;while(x>=1000&&i<SUF.length-1){x/=1000;i++}return(x<10?x.toFixed(2):x<100?x.toFixed(1):Math.floor(x))+SUF[i]};
 const pct=v=>(v*100).toFixed(v<.1&&v>0?1:0)+'%';
@@ -323,7 +325,7 @@ const clock=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60
 // v(level) gives the stat. Workshop levels and in-run levels add together; in-run cost only counts in-run levels.
 const UPS=[
  {id:'dmg',d:'Damage of each main gun bullet.',tab:'atk',name:'Damage',c0:6,g:1.16,wc:3,v:l=>4*(1+.35*l)*1.045**l,f:fmt},
- {id:'rate',d:'Main gun shots per second.',tab:'atk',name:'Attack speed',c0:9,g:1.19,wc:4,max:100,v:l=>1+.09*l,f:v=>v.toFixed(2)+'/s'},
+ {id:'rate',d:'Main gun shots per second.',tab:'atk',name:'Attack speed',c0:9,g:1.19,wc:4,max:100,v:l=>1+.09*l,f:v=>(v*TS).toFixed(1)+'/s'},
  {id:'range',d:'How far the tower can shoot.',tab:'atk',name:'Range',c0:10,g:1.21,wc:4,max:45,v:l=>.40+.011*l,f:v=>Math.round(v*100)+'m'},
  {id:'crit',d:'Chance a bullet lands a critical hit.',tab:'atk',name:'Crit chance',c0:14,g:1.22,wc:5,max:35,v:l=>.02*l,f:pct},
  {id:'critx',d:'How much harder critical hits land.',tab:'atk',name:'Crit damage',c0:14,g:1.2,wc:5,v:l=>1.5+.12*l,f:v=>'×'+v.toFixed(2)},
@@ -332,7 +334,7 @@ const UPS=[
  {id:'hp',d:'Tower health for each run. Nothing heals it during a run.',tab:'def',name:'Health',ws:true,wc:3,v:l=>20*(1+.3*l)*1.045**l,f:fmt},
  {id:'armor',d:'Cuts the damage the tower takes from every hit.',tab:'def',name:'Armor',c0:12,g:1.21,wc:5,max:40,v:l=>1-.975**l,f:pct},
  {id:'thorns',d:'Shapes take this much damage each time they hit the tower.',tab:'def',name:'Thorns',c0:18,g:1.2,wc:6,max:40,v:l=>.4*l,f:v=>fmt(v*gun())+' dmg'},
- {id:'pulse',d:'A blast every few seconds that damages and pushes back nearby shapes.',tab:'def',name:'Shockwave',c0:40,g:1.3,wc:8,max:25,v:l=>l?Math.max(6,15-.36*l):0,f:v=>v?v.toFixed(1)+'s':'off'},
+ {id:'pulse',d:'A blast every few seconds that damages and pushes back nearby shapes.',tab:'def',name:'Shockwave',c0:40,g:1.3,wc:8,max:25,v:l=>l?Math.max(6,15-.36*l):0,f:v=>v?(v/TS).toFixed(2)+'s':'off'},
  {id:'cash',d:'More cash from every shape destroyed.',tab:'util',name:'Cash per kill',c0:10,g:1.19,wc:4,v:l=>1+.12*l,f:v=>'×'+v.toFixed(2)},
  {id:'interest',d:'Bonus cash after each wave, based on the cash you are holding.',tab:'util',name:'Wave interest',c0:16,g:1.24,wc:5,max:25,v:l=>.01*l,f:pct},
  {id:'coin',d:'More coins earned for every wave cleared.',tab:'util',name:'Coins per wave',c0:30,g:1.28,wc:6,max:40,v:l=>1+.1*l,f:v=>'×'+v.toFixed(1)},
@@ -364,7 +366,7 @@ const MODS=[
  {id:'t_arc',w:'tesla',name:'More arcs',max:4,d:'Lightning jumps to 2 more shapes.'},
  {id:'t_cd',w:'tesla',name:'Capacitors',max:3,d:'The coil recharges 25% faster.'},
  {id:'t_reach',w:'tesla',name:'Long arcs',max:2,d:'Lightning can jump 50% farther.'},
- {id:'t_stun',w:'tesla',name:'Overload',max:3,d:'+15% chance to stun each shape it hits for 1 second.'},
+ {id:'t_stun',w:'tesla',name:'Overload',max:3,d:'+15% chance to briefly stun each shape it hits.'},
  {id:'l_dmg',w:'laser',name:'Focusing lens',max:5,d:'+40% beam damage.'},
  {id:'l_beam',w:'laser',name:'Split beam',max:2,d:'+1 beam on another target.'},
  {id:'l_heat',w:'laser',name:'Overheat',max:3,d:'The beam can heat up to +100% more damage.'},
@@ -441,8 +443,9 @@ const MS=[
 ];
 
 // ---------- Save ----------
-const fresh=()=>({v:1,coins:0,perm:{},best:0,sb:{},sector:0,runs:0,kills:0,bosses:0,dealt:0,time:0,ms:{},last:0,set:{speed:1,auto:false,nums:true,shake:true,buy:1,music:.6,sfx:.8,autoab:false},t:0});
+const fresh=()=>({v:1,coins:0,perm:{},best:0,sb:{},sector:0,runs:0,kills:0,bosses:0,dealt:0,time:0,ms:{},last:0,set:{spd:1,auto:false,nums:true,shake:true,buy:1,music:.6,sfx:.8,autoab:false},t:0});
 function fix(s){const f=fresh();s=s&&typeof s==='object'?s:{};const o={...f,...s,perm:{...(s.perm||{})},ms:{...(s.ms||{})},sb:{...(s.sb||{})},set:{...f.set,...(s.set||{})}};
+  delete o.set.speed;if(!SPEEDS.includes(o.set.spd))o.set.spd=1; // before 0.17.0 'speed' was 1-4, and 4 is now 1×
   if(o.perm.offline){for(let k=0;k<o.perm.offline;k++)o.coins+=Math.ceil(6*1.17**k);delete o.perm.offline}
   if(o.perm.regen){for(let k=0;k<o.perm.regen;k++)o.coins+=Math.ceil(4*1.17**k);delete o.perm.regen}
   if(!s.sb&&o.best)o.sb={0:o.best};if(!(o.sector>=0&&o.sector<5))o.sector=0;return o}
@@ -911,8 +914,8 @@ function useNova(){const R=run;if(!R||R.over||paused||R.novaCd>0)return false;R.
   R.en=R.en.filter(e=>!e.dead);return true}
 
 function step(dt){
-  // vdt: real seconds. Effects, particles and flashes use it so they stay readable at 4× speed; game rules use dt.
-  const R=run,vdt=dt/(save.set.speed||1);R.time+=dt;R.vt=(R.vt||0)+vdt;R.waveT+=dt;
+  // vdt: real seconds. Effects, particles and flashes use it so they stay readable at any speed; game rules use dt.
+  const R=run,vdt=dt/gspd();R.time+=dt;R.vt=(R.vt||0)+vdt;R.waveT+=dt;
   // spawning and waves
   while(R.spawned<R.quota&&R.waveT>=R.spawned*(WL*.85/R.quota)){spawn(pickType(R.wave,R.swarm));R.spawned++}
   if(R.waveT>=WL){
@@ -1023,7 +1026,7 @@ function explode(x,y,rad,dmg,cl=0){
 const ORB_V=.6,ORB_TURN=2.5;
 const segDist=(px,py,x2,y2)=>{const L=x2*x2+y2*y2||1,t=Math.max(0,Math.min(1,(px*x2+py*y2)/L));return Math.hypot(px-t*x2,py-t*y2)};
 function stepWeapons(dt,range){
-  const R=run,vdt=dt/(save.set.speed||1),g=gun()*wmul()*wfire(),byId=new Map(R.en.map(e=>[e.id,e]));
+  const R=run,vdt=dt/gspd(),g=gun()*wmul()*wfire(),byId=new Map(R.en.map(e=>[e.id,e]));
   R.beams=[];
   for(const w of R.wpn){const s=R.wp[w],P=WS[w]();
     if(w==='missile'){s.cd-=dt;if(s.cd<=0){const c=nearest(8,range+.3);
@@ -1093,7 +1096,7 @@ function endRun(quit){
   $('oTitle').textContent=quit?'Run ended':'The spire fell';
   $('oSub').innerHTML=SECT[R.sec].name+' · '+(newBest?'<span class="new">New best wave!</span>':'best wave '+(save.sb[R.sec]||0));
   $('oWave').textContent=R.wave;$('oKills').textContent=fmt(R.kills);$('oCoins').textContent='+'+fmt(R.coins);
-  $('oTime').textContent=clock(R.time);$('oDmg').textContent=fmt(R.dealt);$('oBoss').textContent=R.bosses;
+  $('oTime').textContent=clock(R.time/TS);$('oDmg').textContent=fmt(R.dealt);$('oBoss').textContent=R.bosses;
   show('over');
 }
 
@@ -1164,7 +1167,7 @@ function draw(dt){
     }
     c.globalCompositeOperation='lighter';
     for(const s of R.es){c.fillStyle=s.big?'#ffa94d':'#ff4d6d';c.beginPath();c.arc(CX+s.x*S,CY+s.y*S,s.big?7:4,0,6.283);c.fill()}
-    const tl=14*(1+(save.set.speed-1)*.4); // longer streaks at high speed, so bullets read as lines instead of dots
+    const tl=14*(1+(gspd()-1)*.4); // longer streaks at high speed, so bullets read as lines instead of dots
     for(const s of R.sh){const x=CX+s.x*S,y=CY+s.y*S;c.strokeStyle=s.crit?'rgba(255,207,107,.9)':oc?'rgba(255,230,160,.85)':'rgba(110,231,200,.8)';c.lineWidth=s.crit?4:3;c.beginPath();c.moveTo(x,y);c.lineTo(x-s.vx*tl,y-s.vy*tl);c.stroke()}
     for(const p of R.fx){c.globalAlpha=Math.min(1,p.life*2.5);c.fillStyle=p.col;c.fillRect(CX+p.x*S-p.sz/2,CY+p.y*S-p.sz/2,p.sz,p.sz)}
     c.globalAlpha=1;
@@ -1256,7 +1259,7 @@ function refreshMenu(){
   $('mBest').textContent=save.best;$('mCoins').textContent=fmt(save.coins);$('mRuns').textContent=save.runs}
 function refreshRec(){
   const g=gstats();
-  $('recStats').innerHTML=[...SECT.map((S,k)=>[unlocked(k)?(save.sb[k]||0):'–',S.name]),[fmt(g.kills),'Shapes'],[g.bosses,'Bosses'],[save.runs,'Runs'],[fmt(save.dealt),'Damage'],[clock(save.time),'Play time']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+  $('recStats').innerHTML=[...SECT.map((S,k)=>[unlocked(k)?(save.sb[k]||0):'–',S.name]),[fmt(g.kills),'Shapes'],[g.bosses,'Bosses'],[save.runs,'Runs'],[fmt(save.dealt),'Damage'],[clock(save.time/TS),'Play time']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
   $('msList').innerHTML=MS.map(m=>`<div class="ms${save.ms[m.id]?' done':''}"><b>${m.name}</b><span>${save.ms[m.id]?'✓ ':''}◆${fmt(m.c)}</span></div>`).join('');
 }
 function refreshHud(){
@@ -1267,12 +1270,12 @@ function refreshHud(){
   $('cash').textContent='$'+fmt(R.cash);$('coins').textContent='◆'+fmt(save.coins+R.coins);
   const m=abMult(),oc=$('bOc'),nv=$('bNova');
   oc.style.setProperty('--p',R.ocT>0?R.ocT/OC_T:1-R.ocCd/(OC_CD*m));oc.classList.toggle('ready',R.ocCd<=0);oc.classList.toggle('live',R.ocT>0);
-  oc.firstElementChild.innerHTML=R.ocT>0?Math.ceil(R.ocT)+'s':R.ocCd>0?Math.ceil(R.ocCd)+'s':'Over<br>charge';
+  oc.firstElementChild.innerHTML=R.ocT>0?Math.ceil(R.ocT/TS)+'s':R.ocCd>0?Math.ceil(R.ocCd/TS)+'s':'Over<br>charge';
   nv.style.setProperty('--p',1-R.novaCd/(NOVA_CD*m));nv.classList.toggle('ready',R.novaCd<=0);
-  nv.firstElementChild.textContent=R.novaCd>0?Math.ceil(R.novaCd)+'s':'Nova';
+  nv.firstElementChild.textContent=R.novaCd>0?Math.ceil(R.novaCd/TS)+'s':'Nova';
 }
 function refreshCtl(){
-  $('bSpeed').textContent=save.set.speed+'×';$('bAuto').classList.toggle('on',!!save.set.auto);
+  $('bSpeed').textContent=save.set.spd+'×';$('bAuto').classList.toggle('on',!!save.set.auto);
   $('bBuy').textContent=save.set.buy==='max'?'Max':'×'+save.set.buy;
   $('tNums').textContent=save.set.nums?'On':'Off';$('tShake').textContent=save.set.shake?'On':'Off';$('tAutoAb').textContent=save.set.autoab?'On':'Off';
   $('rMusic').value=Math.round(save.set.music*100);$('rSfx').value=Math.round(save.set.sfx*100);
@@ -1330,7 +1333,7 @@ $('tShake').onclick=()=>{save.set.shake=!save.set.shake;persist();refreshCtl();s
 $('tAutoAb').onclick=()=>{save.set.autoab=!save.set.autoab;persist();refreshCtl();sfx('click')};
 let resetArm=false;
 $('tReset').onclick=()=>{if(!resetArm){resetArm=true;$('tReset').textContent='Tap again to confirm';return}resetArm=false;const s=save.set;save=fresh();save.set=s;run=null;persist();$('tReset').textContent='Done';refreshAll()};
-$('bSpeed').onclick=()=>{save.set.speed=save.set.speed>=4?1:save.set.speed+1;persist();refreshCtl();sfx('click')};
+$('bSpeed').onclick=()=>{save.set.spd=SPEEDS[(SPEEDS.indexOf(save.set.spd)+1)%SPEEDS.length];persist();refreshCtl();sfx('click')};
 $('bAuto').onclick=()=>{save.set.auto=!save.set.auto;persist();refreshCtl();sfx('click')};
 $('bBuy').onclick=()=>{const o=[1,10,'max'];save.set.buy=o[(o.indexOf(save.set.buy)+1)%3];persist();refreshCtl();refreshRunUps();sfx('click')};
 $('bOc').onclick=()=>{if(!useOc())sfx('nope');refreshHud()};
@@ -1399,7 +1402,7 @@ function menuArt(dt){
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(run&&run.pick&&!paused){if(save.set.auto){run.pick.t-=dt;$('pkAuto').textContent='Auto-buy is on: choosing the first option in '+Math.ceil(run.pick.t)+'s';if(run.pick.t<=0)choose(0)}}
-  else if(run&&!run.over&&!paused){let g=dt*save.set.speed;while(g>0){const s=Math.min(g,1/60);step(s);g-=s;if(run.over)break}}
+  else if(run&&!run.over&&!paused){let g=dt*gspd();while(g>0){const s=Math.min(g,1/60);step(s);g-=s;if(run.over)break}}
   draw(dt);menuArt(dt);
   {const live=run&&!run.over;Music.duck=!!(live&&paused);if(!run||run.over||!run.pick)Music.level=live?(run.en.some(e=>TYPES[e.k].boss)?2:1):0}
   uiT-=dt;if(uiT<=0||uiDirty){uiT=.12;uiDirty=false;refreshHud();refreshRunUps()}

@@ -144,7 +144,7 @@ which makes runs endless.
 
 ## Phone gotchas
 
-- **Speed and effects (0.16.0):** the owner plays at 4×. In `step` and `stepWeapons`, game rules use `dt` and anything only for show (particles, bolts, blasts, rings, numbers, banners, flashes) uses `vdt`, which is real time. Keep new effects on `vdt`, or they flicker past at 4×.
+- **Speed and effects (0.17.0):** 1× runs `TS`=4 game seconds per real second (the owner found anything slower too slow); the button cycles `SPEEDS`, stored in `save.set.spd`. In `step` and `stepWeapons`, game rules use `dt` (game seconds) and anything only for show (particles, bolts, blasts, rings, numbers, banners, flashes) uses `vdt`, which is real time. Keep new effects on `vdt`, or they flicker past. Divide any time shown to the player by `TS`.
 - **Canvas size:** the canvas must stay `width:100%;height:100%` with its
   pixel size set from `devicePixelRatio`, or the tower drifts off center on
   iPhones.

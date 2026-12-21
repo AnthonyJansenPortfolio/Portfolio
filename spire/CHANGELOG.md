@@ -7,6 +7,11 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.17.0
+
+- **The old 4× speed is now the normal 1×.** The speed button switches between 1×, 1.5× and 2×. The slower speeds are gone. Everyone starts at the new 1×, so if you played at 4× nothing feels different.
+- Times now match the new speed: ability cooldowns, Attack speed, Shockwave, run time and play time are all shown in real seconds at 1×. Nothing got stronger or weaker.
+
 ## 0.16.0
 
 - **Cryo field works now.** The field covers 60% of your Range and grows as you upgrade Range. It used to be so small that shapes died before touching it. Wider field now adds 15% per level.
