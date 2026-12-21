@@ -7,6 +7,11 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.9.0
+
+- Health is now fixed for each run. Nothing heals the tower or raises its health during waves.
+- Health is a Workshop upgrade only. Regeneration is gone, and coins spent on it were refunded.
+
 ## 0.8.0
 
 - Main gun bullets now fly in straight lines, aimed ahead of where the shape is moving. A bullet that misses keeps going and can hit something else.

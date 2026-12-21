@@ -84,8 +84,13 @@ headers, in this order:
   colors, music, movement mix, its bosses, enemy health and damage multipliers
   (`hm`, `dm`) and a coin multiplier (`cm`). Wave 25 in one unlocks the next.
 - **Abilities:** Overcharge and Nova, optional auto-use in Settings.
+- **Health is fixed per run** (owner's rule): `hp` is Workshop only and
+  nothing heals during a run. Don't add regeneration, lifesteal or in-run
+  health upgrades. Defense during a run comes from armor, thorns and
+  shockwave.
 - **Removed on purpose:** offline earnings (the owner didn't want them).
   `fix()` refunds the old upgrade. Don't add them back unless asked.
+  Regeneration was also removed (0.9.0) and is refunded the same way.
 
 ### Saves
 
@@ -105,14 +110,15 @@ All difficulty knobs are in `K` (Run state section) plus the per-sector `hm`,
 
 Measure, don't guess: `node spire/tools/sim.js <sector> <coins,...> <runs>`
 spends that many Workshop coins, plays on full auto with auto-abilities and
-random picks, and prints the waves reached. Targets in Nebula (0.7.0):
+random picks, and prints the waves reached. Targets in Nebula (0.9.0):
 
 | Workshop coins | Wave reached |
 |---|---|
-| 0 | ~28–31 |
-| 500 | ~36 |
-| 2,000 | ~42 |
-| 10,000 | ~46–50 |
+| 0 | ~11–26 (fresh saves die early; Workshop Health fixes it fast) |
+| 100 | ~29–33 |
+| 500 | ~34 |
+| 2,000 | ~41 |
+| 10,000 | ~46 |
 
 Harder sectors at 10,000 coins: Ember ~41, Deep Tide ~33, Glacier ~27,
 Solar Core ~12. Solar Core reaches ~25 at about 40,000 coins.
