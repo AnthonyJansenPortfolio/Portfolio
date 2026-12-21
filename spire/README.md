@@ -126,14 +126,15 @@ which makes runs endless.
 - **Canvas size:** the canvas must stay `width:100%;height:100%` with its
   pixel size set from `devicePixelRatio`, or the tower drifts off center on
   iPhones.
-- **Status bar:** the page uses `viewport-fit=cover` with a translucent status
-  bar, so anything at the top or bottom edges needs `env(safe-area-inset-*)`
-  padding.
-  Home-screen apps on recent iOS also blur a strip about 35pt below the status
-  bar, so the HUD and overlays use `safe-area-inset-top × 1.6` as top padding.
-  That wasn't enough, so since 0.7.2 the status bar style is `black` (solid):
-  the page starts below the status bar and the inset is 0. iOS only applies a
-  status bar style change when the app is re-added to the home screen.
+- **Top blur (iOS home-screen app):** iOS blurs roughly the top 40pt of the
+  app's own area, just below the status bar. The status bar meta tag made no
+  difference on the owner's iPhone (screenshots of 0.6.3 and 0.7.2 matched to
+  the pixel, so `env(safe-area-inset-top)` is 0 and iOS draws the status bar
+  itself). The fix is an extra 40px of top padding on `#hud` and `.ov` inside
+  `@media (display-mode:standalone)`. The wave counter was blurred at 72–96pt
+  from the top of the screen and the health bar was sharp at 101pt.
+  Keep `viewport-fit=cover` and the `env(safe-area-inset-*)` padding for other
+  devices.
 - **Reinstalling wipes the save:** each home-screen install has its own
   storage. Settings → Transfer gives a save code (`SPIRE1:` + base64 JSON) to
   copy out and load back in. Keep `decSave` able to read old codes.
