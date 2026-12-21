@@ -63,7 +63,7 @@ headers, in this order:
 | Run state | `run` object, `st(id)` (current stat), costs, `TYPES` (enemies and bosses), `K` (balance knobs), `newRun`, `startWave`, picks, `spawn`. |
 | Simulation | `step(dt)`: movement, firing, weapons (`stepWeapons`), damage (`hurt`), kills (`kill`), `autoBuy`, `endRun`. |
 | Run end, milestone checks, toasts | `checkMs`, `toast`. |
-| Rendering | `resize`, `draw`, `drawTower`. Canvas is sized for device pixel ratio. |
+| Rendering | `resize`, `draw`, `drawTower`. Canvas is sized for device pixel ratio. `resize` centers the arena below `#hud`'s top padding and sizes it so the rim rings fit. `draw` paints the health ring (radius `S+7`) and wave-progress arc (`S+16`) around the arena edge; there is no DOM health bar. |
 | UI | Upgrade lists, hold-to-buy, menus, settings, pause and close dialogs. |
 | Loop | `frame` (fixed 1/60 s steps, times the speed setting), hot-reload snapshot, simulator hook, service worker, version check. |
 
@@ -157,5 +157,6 @@ which makes runs endless.
   Bullets fly straight (`leadAim` aims ahead using each shape's smoothed
   `vx`/`vy`). Homing only comes from the `g_guide` modifier; keep it that way,
   the owner asked for straight shots by default.
+- **HUD (0.10.0):** `#hud` sits inside `#stage`, over the canvas, with the wave in the top left corner and cash and coins in the top right. Its top padding keeps the iOS blur band clear, and `resize` reads that padding. Controls (`#ctl`) and abilities (`#abil`) are columns in the bottom corners, where the round arena leaves room.
 - **Closing:** a home-screen web app can't close itself on iOS. The ✕ button
   ends the current run instead.

@@ -7,6 +7,14 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.10.0
+
+- New game screen with a bigger arena. The top bar is gone: the edge of the arena is now your health bar, and the gold arc around it fills as the wave goes on (orange before a boss).
+- Wave number sits in the top left corner, cash and coins in the top right, and your health number shows under the tower.
+- Auto, speed, pause and close moved to a column on the right, near your thumb. Overcharge and Nova stack on the left.
+- Upgrades during a run are now compact rows, so the panel takes less room. Upgrades you can afford have a brighter outline.
+- Shapes glow and leave short trails, the arena has a finer grid with marks around its edge, and the screen edges are darker.
+
 ## 0.9.1
 
 - Every upgrade card now says what the upgrade does.
