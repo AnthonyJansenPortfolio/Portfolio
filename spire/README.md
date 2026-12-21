@@ -1,0 +1,143 @@
+# Spire
+
+An original, ad-free incremental tower defense game for phones. A tower holds
+the center of a circle while shapes close in. You spend cash on upgrades during
+a run and coins on permanent Workshop upgrades between runs.
+
+- **Play:** https://anthonyjansenportfolio.github.io/Portfolio/spire/
+  (GitHub Pages, from `main`). On iPhone, open it in Safari, then
+  Share → Add to Home Screen.
+- **Also published as a Claude artifact** (same `index.html`), which saves
+  progress to the player's Claude account.
+
+This file is the developer guide. `CHANGELOG.md` lists what changed in each
+version.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole game: HTML, CSS and JavaScript in one file, no build step. |
+| `version.json` | The current version, read by the in-game update check. |
+| `CHANGELOG.md` | Release notes, newest first. |
+| `sw.js` | Service worker (network first, cached copy when offline). Registered only on `github.io`. |
+| `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | Home-screen app manifest and icons. |
+| `tools/smoke.js` | Smoke test on an iPhone-sized screen. |
+| `tools/sim.js` | Balance simulator: plays full auto runs and prints the waves reached. |
+
+The repo root also has `.nojekyll`, so Pages serves the files as they are.
+The rest of the repo is the owner's data science portfolio (notebooks); leave
+it alone.
+
+## Releasing a change
+
+1. Edit `spire/index.html`.
+2. Bump the version in **both** places to the same number:
+   `const VERSION='x.y.z'` near the top of the script, and `spire/version.json`.
+   Fixes bump the last number, new features bump the middle one.
+3. Add an entry at the top of `CHANGELOG.md`, written for the player.
+4. Run `node spire/tools/smoke.js`. Every line should say PASS.
+   If you changed balance, also run `node spire/tools/sim.js` (see Balance).
+5. Commit and push to `main`. Pages rebuilds in about a minute. Installed
+   copies notice the new `version.json` and show a "Tap to update" button.
+6. If the Claude artifact should match, republish `index.html` and
+   `version.json` to it.
+
+Keep test screenshots and scratch files out of the repo.
+
+## How the code is laid out
+
+`index.html` order: CSS, then the HTML overlays, then one `<script>` block
+wrapped in `{ }`. The script is split by `// ---------- Name ----------`
+headers, in this order:
+
+| Section | Contents |
+|---|---|
+| (top) | `VERSION`, save key `KEY`, number formatting `fmt`, `pct`, `clock`. |
+| Upgrades | `UPS`: every upgrade. `v(level)` gives the stat. Workshop levels and in-run levels add together. `ws:true` means Workshop only. |
+| Weapons and modifiers | `WEAP` (names, colors), `MODS` (27 modifiers), `WS` (live stats for each weapon from its modifiers), `PICK_EVERY`, `MAXW`. |
+| Sectors | `SECT`: the 5 sectors, `UNLOCK`, `BOSSNAME`, `applyTheme`. |
+| Milestones | `MS`: goals with coin rewards. |
+| Save | `fresh()` (save shape), `fix()` (migrates old saves), `persist()`, Claude account sync. |
+| Audio | Synthesized with Web Audio, no files. `sfx(name)`, `GAP` (per-sound throttle), `Music` scheduler. |
+| Run state | `run` object, `st(id)` (current stat), costs, `TYPES` (enemies and bosses), `K` (balance knobs), `newRun`, `startWave`, picks, `spawn`. |
+| Simulation | `step(dt)`: movement, firing, weapons (`stepWeapons`), damage (`hurt`), kills (`kill`), `autoBuy`, `endRun`. |
+| Run end, milestone checks, toasts | `checkMs`, `toast`. |
+| Rendering | `resize`, `draw`, `drawTower`. Canvas is sized for device pixel ratio. |
+| UI | Upgrade lists, hold-to-buy, menus, settings, pause and close dialogs. |
+| Loop | `frame` (fixed 1/60 s steps, times the speed setting), hot-reload snapshot, simulator hook, service worker, version check. |
+
+### Game rules
+
+- **Waves:** a boss every 10th wave (the sector's two bosses alternate; both
+  from wave 40). Swarm waves on other multiples of 5. A pick every 3 waves.
+- **Picks:** 3 options, each a new weapon (up to 4 extras besides the main
+  gun) or a modifier for something already owned. Weapons scale off main gun
+  damage times `wmul()` (the Workshop's Weapon power).
+- **Enemies:** `sq`, `tri` (from wave 3), `pent` (6), `dia` ranged (9), `hex`
+  splits (14), plus `mini` and `shard` children. Movement patterns: straight,
+  zig, spiral, orbit, dash, weighted per sector by `SECT[k].mv`.
+- **Bosses:** Warden (`boss`), Summoner (`summ`), Forge, Kraken, Prism,
+  Eclipse. Behaviors are flags on `TYPES` (`summon`, `fireballs`, `brood`,
+  `blink`, `shatter`, `shield`).
+- **Sectors:** Nebula, Ember Rift, Deep Tide, Glacier, Solar Core. Each sets
+  colors, music, movement mix, its bosses, enemy health and damage multipliers
+  (`hm`, `dm`) and a coin multiplier (`cm`). Wave 25 in one unlocks the next.
+- **Abilities:** Overcharge and Nova, optional auto-use in Settings.
+- **Removed on purpose:** offline earnings (the owner didn't want them).
+  `fix()` refunds the old upgrade. Don't add them back unless asked.
+
+### Saves
+
+- `localStorage` key `spire.save.v1`. Shape is `fresh()`; always load through
+  `fix()` so older saves keep working. Add new fields to `fresh()` with a
+  default, and add a migration to `fix()` when you rename or remove something.
+- Inside the Claude artifact the save also syncs to the artifact database at
+  `data/users/<id>/spire` (the newest copy wins), and `claude.hot` keeps a run
+  going across page updates. All `self.claude` use is optional, so the
+  GitHub Pages copy works without it.
+
+## Balance
+
+All difficulty knobs are in `K` (Run state section) plus the per-sector `hm`,
+`dm` and `cm`. Enemy health is `hpm(wave)`, damage `dmm(wave)`, cash
+`cashm(wave)`.
+
+Measure, don't guess: `node spire/tools/sim.js <sector> <coins,...> <runs>`
+spends that many Workshop coins, plays on full auto with auto-abilities and
+random picks, and prints the waves reached. Targets in Nebula (0.7.0):
+
+| Workshop coins | Wave reached |
+|---|---|
+| 0 | ~28–31 |
+| 500 | ~36 |
+| 2,000 | ~42 |
+| 10,000 | ~46–50 |
+
+Harder sectors at 10,000 coins: Ember ~41, Deep Tide ~33, Glacier ~27,
+Solar Core ~12. Solar Core reaches ~25 at about 40,000 coins.
+
+Watch for crowd control that can stall enemies forever (knockback and slows
+are capped for this reason) and for anything that scales with enemy health,
+which makes runs endless.
+
+## Phone gotchas
+
+- **Canvas size:** the canvas must stay `width:100%;height:100%` with its
+  pixel size set from `devicePixelRatio`, or the tower drifts off center on
+  iPhones.
+- **Status bar:** the page uses `viewport-fit=cover` with a translucent status
+  bar, so anything at the top or bottom edges needs `env(safe-area-inset-*)`
+  padding.
+- **Audio** starts on the first tap (`audioInit`). The iPhone silent switch
+  mutes it.
+- **Updates:** `sw.js` is network first, so a reload gets the new build. The
+  in-game check fetches `version.json` (skipped on `file://`).
+- **Overlays:** between runs (`body.idle`) overlays are opaque so the HUD never
+  peeks out above a card; during a run they only dim the game. No
+  `backdrop-filter` blur, which looked like a rendering bug at the top.
+- **Barrels:** `BSP` sets the side-by-side spacing. Each barrel fires a bullet
+  every shot (`multi` = bullets per shot), sharing targets when there are fewer
+  shapes than barrels.
+- **Closing:** a home-screen web app can't close itself on iOS. The ✕ button
+  ends the current run instead.

@@ -66,8 +66,10 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .opt{text-align:left;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:12px 14px;display:grid;gap:4px;min-height:44px}
 .opt b{font-size:18px;color:var(--c)}.opt span{font-size:14px;color:var(--mute)}
 .opt:active{transform:scale(.98)}
-.ov{position:absolute;inset:0;z-index:5;background:rgba(10,7,26,.82);display:none;place-items:center;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ov{position:absolute;inset:0;z-index:5;background:rgba(10,7,26,.82);display:none;place-items:center;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .ov.show{display:grid}
+/* Menus between runs cover the game completely, so the HUD never shows through at the top. */
+body.idle .ov{background:var(--bg)}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}
 h1{font-size:52px;line-height:1.05;margin:0;letter-spacing:.02em}
 h2{font-size:32px;line-height:1.05;margin:0}
@@ -241,7 +243,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.6.3';
+const VERSION='0.7.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -257,7 +259,7 @@ const UPS=[
  {id:'range',tab:'atk',name:'Range',c0:10,g:1.21,wc:4,max:45,v:l=>.40+.011*l,f:v=>Math.round(v*100)+'m'},
  {id:'crit',tab:'atk',name:'Crit chance',c0:14,g:1.22,wc:5,max:35,v:l=>.02*l,f:pct},
  {id:'critx',tab:'atk',name:'Crit damage',c0:14,g:1.2,wc:5,v:l=>1.5+.12*l,f:v=>'×'+v.toFixed(2)},
- {id:'multi',tab:'atk',name:'Extra barrels',c0:120,g:4.5,wc:60,wg:3,max:4,v:l=>1+l,f:v=>v+(v>1?' targets':' target')},
+ {id:'multi',tab:'atk',name:'Extra barrels',c0:120,g:4.5,wc:60,wg:3,max:4,v:l=>1+l,f:v=>v+(v>1?' bullets per shot':' bullet per shot')},
  {id:'hp',tab:'def',name:'Health',c0:6,g:1.16,wc:3,v:l=>20*(1+.3*l)*1.045**l,f:fmt},
  {id:'regen',tab:'def',name:'Regeneration',c0:9,g:1.18,wc:4,v:l=>.3*l*1.045**l,f:v=>fmt(v)+'/s'},
  {id:'armor',tab:'def',name:'Armor',c0:12,g:1.21,wc:5,max:40,v:l=>1-.975**l,f:pct},
@@ -512,7 +514,7 @@ const TYPES={
 };
 const ecol=e=>TH.col[e.k]||TYPES[e.k].col;
 function pickMove(w){const m=TH.mv,keys=Object.keys(m).filter(k=>k==='straight'||w>=4);let s=keys.reduce((a,k)=>a+m[k],0)*Math.random();for(const k of keys){if((s-=m[k])<0)return k}return'straight'}
-const TR=.07,WL=20,OC_CD=50,OC_T=8,NOVA_CD=40;
+const BSP=.42,TR=.07,WL=20,OC_CD=50,OC_T=8,NOVA_CD=40;
 // Balance knobs: enemy health growth, enemy damage growth, cash growth, Nova damage and knockback, weapon damage scale.
 const K={hg:1.16,hg2:1.28,hl:.06,dg:1.1,cg:1.06,nova:4,nk:.1,oc:2,wd:1};
 const hpm=w=>5*K.hg**(Math.min(w,10)-1)*K.hg2**Math.max(0,w-10)*(1+K.hl*(w-1));
@@ -657,18 +659,19 @@ function step(dt){
     const inR=R.en.filter(e=>!e.dead&&Math.hypot(e.x,e.y)-e.r<range).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)).slice(0,st('multi'));
     if(inR.length){
       R.fireCd=1/(st('rate')*(R.ocT>0?K.oc:1));R.ang=Math.atan2(inR[0].y,inR[0].x);let anyCrit=false;
-      // Each shot leaves the tip of its own barrel (barrels fan out around the aim), then curves onto its target.
-      const nb=st('multi'),used=inR.length;
-      inR.forEach((t,i)=>{const bi=i+(nb-used)/2,a=R.ang+(bi-(nb-1)/2)*.28,crit=Math.random()<st('crit');anyCrit||=crit;
-        if(R.fx.length<320)R.fx.push({x:Math.cos(a)*TR*1.6,y:Math.sin(a)*TR*1.6,vx:Math.cos(a)*.15,vy:Math.sin(a)*.15,life:.08,col:'#fff6d0',sz:5});
-        R.sh.push({x:Math.cos(a)*TR*1.55,y:Math.sin(a)*TR*1.55,vx:Math.cos(a),vy:Math.sin(a),t,dmg:st('dmg')*(1+.25*md('g_heavy'))*(crit?st('critx'):1),crit,life:1.6,pr:md('g_pierce'),hit:[]})});
+      // Barrels sit side by side. Every barrel fires its own bullet, straight out of its tip, then the bullet
+      // eases onto a target. With fewer targets than barrels, barrels share targets.
+      const nb=st('multi'),ca=Math.cos(R.ang),sa=Math.sin(R.ang);
+      for(let bi=0;bi<nb;bi++){const t=inR[bi%inR.length],off=(bi-(nb-1)/2)*TR*BSP,x=ca*TR*1.55-sa*off,y=sa*TR*1.55+ca*off,crit=Math.random()<st('crit');anyCrit||=crit;
+        if(R.fx.length<320)R.fx.push({x:x+ca*TR*.05,y:y+sa*TR*.05,vx:ca*.15,vy:sa*.15,life:.08,col:'#fff6d0',sz:5});
+        R.sh.push({x,y,vx:ca,vy:sa,t,dmg:st('dmg')*(1+.25*md('g_heavy'))*(crit?st('critx'):1),crit,life:1.6,age:0,pr:md('g_pierce'),hit:[]})}
       sfx('shoot',anyCrit);
     }else R.fireCd=0;
   }
   // tower shots (homing)
   for(const s of R.sh){
     s.life-=dt;if(s.life<=0){s.dead=true;continue}
-    if(s.t&&!s.t.dead){const dx=s.t.x-s.x,dy=s.t.y-s.y,d=Math.hypot(dx,dy)||1,k=Math.min(1,dt*14);s.vx+=(dx/d-s.vx)*k;s.vy+=(dy/d-s.vy)*k;const n=Math.hypot(s.vx,s.vy)||1;s.vx/=n;s.vy/=n}
+    s.age=(s.age||0)+dt;if(s.t&&!s.t.dead){const dx=s.t.x-s.x,dy=s.t.y-s.y,d=Math.hypot(dx,dy)||1,k=Math.min(1,dt*(s.age<.12?1.5:12));s.vx+=(dx/d-s.vx)*k;s.vy+=(dy/d-s.vy)*k;const n=Math.hypot(s.vx,s.vy)||1;s.vx/=n;s.vy/=n}
     s.x+=s.vx*1.7*dt;s.y+=s.vy*1.7*dt;
     for(const e of R.en){if(e.dead||s.hit?.includes(e.id)||Math.hypot(e.x-s.x,e.y-s.y)>=e.r+.008)continue;
       hurt(e,s.dmg,s.crit);
@@ -785,7 +788,7 @@ function endRun(quit){
   show('over');
 }
 
-// ---------- Milestones, offline, toasts ----------
+// ---------- Run end, milestone checks, toasts ----------
 function toast(s){const d=document.createElement('div');d.textContent=s;$('toast').append(d);setTimeout(()=>d.remove(),3300)}
 function gstats(){const r=run&&!run.over?run:null;return{best:Math.max(save.best,r?r.wave:0),bosses:save.bosses+(r?r.bosses:0),kills:save.kills+(r?r.kills:0),perm:Object.values(save.perm).reduce((a,b)=>a+b,0)}}
 function checkMs(){
@@ -869,7 +872,7 @@ function drawTower(c,t){
   c.fillStyle='#2a2163';c.beginPath();c.arc(0,0,r*1.15,0,6.283);c.fill();c.shadowBlur=0;
   c.lineWidth=2;c.strokeStyle=oc?'#ffcf6b':'#6ee7c8';c.stroke();
   c.save();c.rotate(ang);c.strokeStyle='#f3efff';c.lineCap='round';c.lineWidth=Math.max(3,r*.22);
-  for(let i=0;i<barrels;i++){const off=(i-(barrels-1)/2)*.28;c.beginPath();c.moveTo(Math.cos(off)*r*.4,Math.sin(off)*r*.4);c.lineTo(Math.cos(off)*r*1.55,Math.sin(off)*r*1.55);c.stroke()}
+  for(let i=0;i<barrels;i++){const off=(i-(barrels-1)/2)*r*BSP;c.beginPath();c.moveTo(r*.3,off);c.lineTo(r*1.55,off);c.stroke()}
   c.restore();
   c.rotate(t*(oc?2.4:.6));poly(0,0,r*.85,6,0);c.fillStyle='#3b3290';c.fill();c.strokeStyle='#ffcf6b';c.lineWidth=2;c.stroke();
   if(R)R.wpn.forEach((w,i)=>{const a=-t*(oc?2.4:.6)+t*.5+i*Math.PI/2;c.fillStyle=WEAP[w].col;c.beginPath();c.arc(Math.cos(a)*r*1.75,Math.sin(a)*r*1.75,r*.26,0,6.283);c.fill();c.strokeStyle='#130d2c';c.lineWidth=2;c.stroke()});
@@ -880,7 +883,7 @@ function drawTower(c,t){
 
 // ---------- UI ----------
 let runTab='atk',shopTab='atk',uiDirty=true,uiT=0,msT=0,touchT=0;
-function show(id){for(const o of document.querySelectorAll('.ov'))o.classList.toggle('show',o.id===id)}
+function show(id){for(const o of document.querySelectorAll('.ov'))o.classList.toggle('show',o.id===id);document.body.classList.toggle('idle',!run||run.over)}
 const upBtn=u=>`<button class="up" data-id="${u.id}"><span class="n"><span>${u.name}</span><span class="lv"></span></span><span class="v"></span><span class="c"></span></button>`;
 function buildUps(el,tab,wsList){
   if(tab==='wpn'){
@@ -1030,11 +1033,12 @@ function start(d){
 }
 self.claude?.hot?.ready?self.claude.hot.ready(start):start(self.claude?.hot?.data??{});
 
-if(location.search.includes('sim'))window.__K=K;window.__sim=(coins,cap=300,o={})=>{
+// Balance simulator, only with ?sim in the URL. See tools/sim.js and README.md.
+if(location.search.includes('sim')){window.__K=K;window.__sim=(coins,cap=300,o={})=>{
   save=fresh();save.coins=coins;save.set.auto=true;save.set.autoab=!o.noAb;
-  for(;;){let b=null,bc=Infinity;for(const u of UPS){if(u.w||u.id==='offline'||(save.perm[u.id]||0)>=cap_(u))continue;const c=wsCost(u);if(c<bc){bc=c;b=u}}if(!b||bc>save.coins)break;wsBuy(b)}
+  for(;;){let b=null,bc=Infinity;for(const u of UPS){if(u.w||(save.perm[u.id]||0)>=cap_(u))continue;const c=wsCost(u);if(c<bc){bc=c;b=u}}if(!b||bc>save.coins)break;wsBuy(b)}
   save.sector=o.sec||0;newRun();applyTheme(run.sec);let n=0;while(!run.over&&run.wave<cap&&n<3e6){if(run.pick){if(o.noWpn)run.pick=null;else choose(Math.floor(Math.random()*run.pick.opts.length))}step(1/30);n++}
-  const out={wave:run.wave,wpn:run.wpn.join(','),perm:Object.values(save.perm).reduce((a,b)=>a+b,0)};run.over=true;return out};
+  const out={wave:run.wave,wpn:run.wpn.join(','),perm:Object.values(save.perm).reduce((a,b)=>a+b,0)};run.over=true;return out}}
 const cap_=u=>u.max??Infinity;
 
 // Offline support for the home-screen version (GitHub Pages only).
@@ -1044,6 +1048,7 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigat
 for(const el of document.querySelectorAll('.vnum'))el.textContent=VERSION;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkUpdate(){
+  if(location.protocol==='file:')return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).version||'');
     if(/^\d+\.\d+\.\d+$/.test(v)&&newer(v,VERSION)){const b=$('upd');b.textContent='Version '+v+' is ready · Tap to update';b.hidden=false}}catch(e){}
 }

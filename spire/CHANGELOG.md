@@ -7,6 +7,12 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.7.0
+
+- Extra barrels now sit side by side, and every barrel fires its own bullet on every shot, even at a single target.
+- Menus between runs now cover the whole screen, so the blurred game no longer shows at the top. Dialogs during a run dim the game without blurring it.
+- Behind the scenes: developer guide (`README.md`), test tools, and no update check when opened as a local file.
+
 ## 0.6.3
 
 - Added a close button (✕) next to pause. It asks before ending the run, and you keep the coins earned.
