@@ -261,7 +261,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.7.3';
+const VERSION='0.8.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
@@ -331,6 +331,7 @@ const MODS=[
  {id:'c_spike',w:'cryo',name:'Ice spikes',max:4,d:'The field damages every shape inside it.'},
  {id:'g_heavy',w:'gun',name:'Heavy rounds',max:5,d:'+25% main gun damage.'},
  {id:'g_pierce',w:'gun',name:'Piercing rounds',max:3,d:'Shots pass through 1 more shape.'},
+ {id:'g_guide',w:'gun',name:'Guided rounds',max:2,d:'Shots curve toward their target instead of flying straight.'},
  {id:'g_rico',w:'gun',name:'Ricochet',max:3,d:'+30% chance a shot bounces to another shape.'},
 ];
 const MOD={};MODS.forEach(m=>MOD[m.id]=m);
@@ -597,6 +598,10 @@ function spawn(k,x,y){
 }
 
 // ---------- Simulation ----------
+// Direction from (x,y) to where target t will be when a shot (speed SHOT_V) arrives.
+const SHOT_V=1.7;
+function leadAim(x,y,t){let tx=t.x,ty=t.y;for(let i=0;i<2;i++){const tt=Math.hypot(tx-x,ty-y)/SHOT_V;tx=t.x+(t.vx||0)*tt;ty=t.y+(t.vy||0)*tt}
+  const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1;return[dx/d,dy/d]}
 function hitTower(d,e){
   const dm=d*(1-st('armor'));run.hp-=dm;
   run.shake=Math.min(1,run.shake+dm/st('hp')*6+.1);run.hurt=Math.min(1,run.hurt+.35+dm/st('hp')*3);sfx('hurt');
@@ -645,6 +650,8 @@ function step(dt){
   // enemies
   R.cs=R.wp.cryo?WS.cryo():null;const cryoR=R.cs?R.cs.rad:0,cryoSlow=R.cs?R.cs.slow:0;
   for(const e of R.en){if(e.dead)continue;
+    // Smoothed velocity, so straight shots can lead moving shapes.
+    if(e.lx!==undefined){const k=Math.min(1,dt*8);e.vx=(e.vx||0)+((e.x-e.lx)/dt-(e.vx||0))*k;e.vy=(e.vy||0)+((e.y-e.ly)/dt-(e.vy||0))*k}e.lx=e.x;e.ly=e.y;
     const d=Math.hypot(e.x,e.y),T=TYPES[e.k];
     e.rot+=dt*(T.boss?.5:1.5);e.flash-=dt;
     e.cold=!!R.wp.cryo&&d<cryoR+e.r;
@@ -677,24 +684,26 @@ function step(dt){
     const inR=R.en.filter(e=>!e.dead&&Math.hypot(e.x,e.y)-e.r<range).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)).slice(0,st('multi'));
     if(inR.length){
       R.fireCd=1/(st('rate')*(R.ocT>0?K.oc:1));R.ang=Math.atan2(inR[0].y,inR[0].x);let anyCrit=false;
-      // Barrels sit side by side. Every barrel fires its own bullet, straight out of its tip, then the bullet
-      // eases onto a target. With fewer targets than barrels, barrels share targets.
+      // Barrels sit side by side. Every barrel fires its own bullet from its tip in a straight line, aimed where
+      // its target will be. With fewer targets than barrels, barrels share targets. Guided rounds add homing.
       const nb=st('multi'),ca=Math.cos(R.ang),sa=Math.sin(R.ang);
       for(let bi=0;bi<nb;bi++){const t=inR[bi%inR.length],off=(bi-(nb-1)/2)*TR*BSP,x=ca*TR*1.55-sa*off,y=sa*TR*1.55+ca*off,crit=Math.random()<st('crit');anyCrit||=crit;
         if(R.fx.length<320)R.fx.push({x:x+ca*TR*.05,y:y+sa*TR*.05,vx:ca*.15,vy:sa*.15,life:.08,col:'#fff6d0',sz:5});
-        R.sh.push({x,y,vx:ca,vy:sa,t,dmg:st('dmg')*(1+.25*md('g_heavy'))*(crit?st('critx'):1),crit,life:1.6,age:0,pr:md('g_pierce'),hit:[]})}
+        const [vx,vy]=leadAim(x,y,t);
+        R.sh.push({x,y,vx,vy,t,dmg:st('dmg')*(1+.25*md('g_heavy'))*(crit?st('critx'):1),crit,life:1.6,age:0,pr:md('g_pierce'),hit:[]})}
       sfx('shoot',anyCrit);
     }else R.fireCd=0;
   }
-  // tower shots (homing)
+  // tower shots: straight lines; Guided rounds make them curve onto their target
+  const gd=md('g_guide');
   for(const s of R.sh){
-    s.life-=dt;if(s.life<=0){s.dead=true;continue}
-    s.age=(s.age||0)+dt;if(s.t&&!s.t.dead){const dx=s.t.x-s.x,dy=s.t.y-s.y,d=Math.hypot(dx,dy)||1,k=Math.min(1,dt*(s.age<.12?1.5:12));s.vx+=(dx/d-s.vx)*k;s.vy+=(dy/d-s.vy)*k;const n=Math.hypot(s.vx,s.vy)||1;s.vx/=n;s.vy/=n}
-    s.x+=s.vx*1.7*dt;s.y+=s.vy*1.7*dt;
+    s.life-=dt;if(s.life<=0||Math.hypot(s.x,s.y)>1.35){s.dead=true;continue}
+    s.age=(s.age||0)+dt;if(gd&&s.t&&!s.t.dead){const dx=s.t.x-s.x,dy=s.t.y-s.y,d=Math.hypot(dx,dy)||1,k=Math.min(1,dt*(s.age<.12?1.5:gd>1?12:4));s.vx+=(dx/d-s.vx)*k;s.vy+=(dy/d-s.vy)*k;const n=Math.hypot(s.vx,s.vy)||1;s.vx/=n;s.vy/=n}
+    s.x+=s.vx*SHOT_V*dt;s.y+=s.vy*SHOT_V*dt;
     for(const e of R.en){if(e.dead||s.hit?.includes(e.id)||Math.hypot(e.x-s.x,e.y-s.y)>=e.r+.008)continue;
       hurt(e,s.dmg,s.crit);
       if(!s.rc&&Math.random()<.3*md('g_rico')){const n=R.en.filter(o=>!o.dead&&o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<.3).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];
-        if(n){const dx=n.x-e.x,dy=n.y-e.y,dd=Math.hypot(dx,dy)||1;R.sh.push({x:e.x,y:e.y,vx:dx/dd,vy:dy/dd,t:n,dmg:s.dmg*.7,crit:false,life:.8,pr:0,hit:[e.id],rc:true})}}
+        if(n){const [vx,vy]=leadAim(e.x,e.y,n);R.sh.push({x:e.x,y:e.y,vx,vy,t:n,dmg:s.dmg*.7,crit:false,life:.8,pr:0,hit:[e.id],rc:true})}}
       if(s.pr>0){s.pr--;(s.hit||(s.hit=[])).push(e.id);s.t=null}else{s.dead=true;break}}
   }
   R.sh=R.sh.filter(s=>!s.dead);

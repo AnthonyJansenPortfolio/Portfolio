@@ -7,6 +7,11 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.8.0
+
+- Main gun bullets now fly in straight lines, aimed ahead of where the shape is moving. A bullet that misses keeps going and can hit something else.
+- New main gun modifier in picks, **Guided rounds** (2 levels): bullets curve toward their target, gently at level 1 and sharply at level 2.
+
 ## 0.7.3
 
 - The home-screen app now leaves an empty band at the top, where iOS blurs the screen, so the wave counter sits below it.

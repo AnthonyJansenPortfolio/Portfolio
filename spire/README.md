@@ -55,7 +55,7 @@ headers, in this order:
 |---|---|
 | (top) | `VERSION`, save key `KEY`, number formatting `fmt`, `pct`, `clock`. |
 | Upgrades | `UPS`: every upgrade. `v(level)` gives the stat. Workshop levels and in-run levels add together. `ws:true` means Workshop only. |
-| Weapons and modifiers | `WEAP` (names, colors), `MODS` (27 modifiers), `WS` (live stats for each weapon from its modifiers), `PICK_EVERY`, `MAXW`. |
+| Weapons and modifiers | `WEAP` (names, colors), `MODS` (28 modifiers), `WS` (live stats for each weapon from its modifiers), `PICK_EVERY`, `MAXW`. |
 | Sectors | `SECT`: the 5 sectors, `UNLOCK`, `BOSSNAME`, `applyTheme`. |
 | Milestones | `MS`: goals with coin rewards. |
 | Save | `fresh()` (save shape), `fix()` (migrates old saves), `persist()`, Claude account sync. |
@@ -148,5 +148,8 @@ which makes runs endless.
 - **Barrels:** `BSP` sets the side-by-side spacing. Each barrel fires a bullet
   every shot (`multi` = bullets per shot), sharing targets when there are fewer
   shapes than barrels.
+  Bullets fly straight (`leadAim` aims ahead using each shape's smoothed
+  `vx`/`vy`). Homing only comes from the `g_guide` modifier; keep it that way,
+  the owner asked for straight shots by default.
 - **Closing:** a home-screen web app can't close itself on iOS. The ✕ button
   ends the current run instead.
