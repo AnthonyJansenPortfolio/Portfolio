@@ -7,6 +7,12 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.13.0
+
+- **Plasma is much better at hitting things.** Orbs now aim ahead of moving shapes, curve toward them in flight, fly faster and are a bit bigger. After passing through a shape, an orb turns toward the next nearby one. Each hit does a little less damage so Plasma doesn't outshine the other weapons; overall it now does about as much damage as Missiles.
+- The main menu has an animated scene: the tower holding off the selected sector's shapes, in that sector's colors.
+- Music now starts on your first tap on iPhone. Before, it often waited until a later tap, which could take several seconds. It also comes back right away after you switch away from the app and return.
+
 ## 0.12.0
 
 - Every sector now has its own song, with its own melody, chords, scale and instruments:

@@ -55,7 +55,7 @@ headers, in this order:
 |---|---|
 | (top) | `VERSION`, save key `KEY`, number formatting `fmt`, `pct`, `clock`. |
 | Upgrades | `UPS`: every upgrade. `d` is the one-line description shown on its card; give every new upgrade one. `v(level)` gives the stat. Workshop levels and in-run levels add together. `ws:true` means Workshop only. |
-| Weapons and modifiers | `WEAP` (names, colors), `MODS` (28 modifiers), `WS` (live stats for each weapon from its modifiers), `PICK_EVERY`, `MAXW`. |
+| Weapons and modifiers | `WEAP` (names, colors), `MODS` (28 modifiers), `WS` (live stats for each weapon from its modifiers), `PICK_EVERY`, `MAXW`. Plasma orbs lead their aim and curve toward shapes (`ORB_V` speed, `ORB_TURN` steering, in `stepWeapons`). |
 | Sectors | `SECT`: the 5 sectors, `UNLOCK`, `BOSSNAME`, `applyTheme`. |
 | Milestones | `MS`: goals with coin rewards. |
 | Save | `fresh()` (save shape), `fix()` (migrates old saves), `persist()`, Claude account sync. |
@@ -63,6 +63,7 @@ headers, in this order:
 | Run state | `run` object, `st(id)` (current stat), costs, `TYPES` (enemies and bosses), `K` (balance knobs), `newRun`, `startWave`, picks, `spawn`. |
 | Simulation | `step(dt)`: movement, firing, weapons (`stepWeapons`), damage (`hurt`), kills (`kill`), `autoBuy`, `endRun`. |
 | Run end, milestone checks, toasts | `checkMs`, `toast`. |
+| Menu art | `MA`, `menuArt(dt)`: the animated scene in `.hero` on the main menu (tower, sector shapes, shots), drawn from `frame` only while `#menu` is shown. Uses the sector's `TH` colors. |
 | Rendering | `resize`, `draw`, `drawTower`. Canvas is sized for device pixel ratio. `resize` centers the arena below `#hud`'s top padding and sizes it so the rim rings fit. `draw` paints the health ring (radius `S+7`) and wave-progress arc (`S+16`) around the arena edge; there is no DOM health bar. |
 | UI | Upgrade lists, hold-to-buy, menus, settings, pause and close dialogs. |
 | Loop | `frame` (fixed 1/60 s steps, times the speed setting), hot-reload snapshot, simulator hook, service worker, version check. |
@@ -145,7 +146,12 @@ which makes runs endless.
   storage. Settings → Transfer gives a save code (`SPIRE1:` + base64 JSON) to
   copy out and load back in. Keep `decSave` able to read old codes.
 - **Audio** starts on the first tap (`audioInit`). The iPhone silent switch
-  mutes it.
+  mutes it. iOS only unlocks audio when a finger lifts, so `audioInit` listens
+  to `pointerup`, `touchend` and `click` too; with `pointerdown` alone the
+  music waited for a second tap (fixed in 0.13.0).
+- **Canvas rule:** the global `canvas{position:absolute;inset:0}` style fills
+  the nearest positioned parent. The menu art canvas `#mArt` relies on it inside
+  `.hero` (`position:relative`); any other new canvas needs a positioned parent too.
 - **Updates:** `sw.js` is network first, so a reload gets the new build. The
   in-game check fetches `version.json` (skipped on `file://`).
 - **Overlays:** between runs (`body.idle`) overlays are opaque so the HUD never
