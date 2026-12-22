@@ -12,6 +12,8 @@ This repo holds three things:
   https://anthonyjansenportfolio.github.io/Portfolio/holdfast/
   Read `holdfast/README.md` first. It is horizontal only, including when the
   phone is held upright. Test with `node holdfast/tools/smoke.js`.
+  The owner wants finished, tested Holdfast updates released to `main` without
+  being asked each time.
 
 Before working on Spire, read `spire/README.md` (code layout, release steps,
 balance targets, phone gotchas) and the top of `spire/CHANGELOG.md`.
