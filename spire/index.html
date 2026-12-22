@@ -28,6 +28,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--good);outline-o
 #hw{display:grid;line-height:1}#hw span{font-size:12px;letter-spacing:.08em;color:var(--mute);font-weight:600}
 /* Marks the automatic double speed. Positioned so it never changes the size of #hw, which the arena fit measures. */
 #hw{position:relative}#hw.fast::after{content:'» FAST';position:absolute;left:46px;top:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--gold);white-space:nowrap}
+#wave{position:relative}#wave::after{content:attr(data-g);position:absolute;left:100%;bottom:3px;margin-left:3px;font-size:14px;color:var(--mute)}
+.map{position:relative;display:flex;justify-content:space-between;padding:0 6px}.map::before{content:'';position:absolute;left:24px;right:24px;top:50%;height:3px;margin-top:-1.5px;background:linear-gradient(90deg,var(--gold),var(--line));opacity:.6}
+.map button{position:relative;width:44px;height:44px;border-radius:50%;border:2px solid var(--c);background:var(--d);color:#fff;font-weight:700;font-size:17px;padding:0}.map .clr{border-color:var(--gold);color:var(--gold)}.map .lock{border-color:var(--line);color:var(--mute);filter:saturate(.3) brightness(.7)}.map .on{box-shadow:0 0 0 3px #fff3,0 0 16px var(--c)}
+#secGoal{color:var(--gold);font-weight:600}#win{background:rgba(10,7,26,.45)}#win .map{pointer-events:none}#win h1{margin:0;font-size:44px;line-height:1.05;color:var(--gold)}#win .card{background:color-mix(in srgb,var(--bg2) 90%,transparent);text-align:center;border-color:var(--gold)}
 #wave{font-weight:700;font-size:30px;white-space:nowrap;line-height:1.05}
 #hm{display:grid;justify-items:end;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 #cash{font-size:20px;line-height:1.15}#coins{font-size:15px}
@@ -123,6 +127,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
   #menu .card{width:min(760px,100%);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:stretch}
   #menu .mcol{display:flex;flex-direction:column;gap:10px;min-height:0}
   #menu .hero{height:auto;flex:1 1 auto;min-height:90px}
+  #win .stats{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr)}#win .card{width:min(660px,100%);padding:12px 16px;gap:9px}#win .btns{gap:6px}#win .big{height:44px}#win h1{font-size:34px}#win .stats b{font-size:18px}
+  #menu .map button{width:34px;height:34px;font-size:14px}#menu #syncNote{display:none}#menu .btns{gap:6px}#menu .mcol{gap:7px}#menu .sector{padding:5px}#menu .big{height:42px}#menu .sec{height:38px}#menu .sector .pill{height:44px}
   #menu .mcol:last-child{justify-content:center}
   .big{height:46px}.sec{height:42px}
   .stats div{padding:8px}
@@ -146,7 +152,7 @@ body.idle #menu .card{background:none;border-color:transparent;box-shadow:none}
 .up{position:relative}.ui{position:absolute;right:8px;bottom:7px;width:26px;height:26px;fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;opacity:.6}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}
 /* Main menu art: an animated scene with the title over its left side. Fills the room the menu leaves free. */
-.hero{position:relative;height:clamp(96px,calc(100dvh - 566px),340px)}
+.hero{position:relative;height:clamp(96px,calc(100dvh - 656px),340px)}
 .hero h1{position:absolute;left:0;right:0;bottom:-6px;text-align:center;font-size:68px;letter-spacing:.12em;text-indent:.12em;text-transform:uppercase;line-height:1;color:transparent;background:linear-gradient(#fff 25%,var(--gold) 62%,var(--acc));-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 2px rgba(0,0,0,.7)) drop-shadow(0 0 16px rgba(255,150,80,.45))}
 h1{font-size:52px;line-height:1.05;margin:0;letter-spacing:.02em}
 h2{font-size:32px;line-height:1.05;margin:0}
@@ -231,9 +237,10 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
     </div><div class="mcol">
     <div class="sector">
       <button class="pill" id="sPrev" aria-label="Previous sector">‹</button>
-      <div><b id="secName">Nebula</b><span id="secInfo"></span></div>
+      <div><b id="secName">Nebula</b><span id="secInfo"></span><span id="secGoal"></span></div>
       <button class="pill" id="sNext" aria-label="Next sector">›</button>
     </div>
+    <div class="map" id="secMap"></div>
     <div class="btns">
       <button class="big" id="bPlay">Play</button>
       <button class="sec" id="bShop">Workshop</button>
@@ -290,6 +297,16 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
     </div>
   </div></div>
 
+  <div class="ov" id="win"><div class="card">
+    <div><h1 id="wTitle"></h1><p id="wSub"></p></div>
+    <div class="map" id="wMap"></div>
+    <div class="stats" id="wStats"></div>
+    <div class="btns">
+      <button class="big" id="bKeep">Keep going</button>
+      <div class="duo"><button class="sec" id="bFinish">Finish run</button><button class="sec" id="bNext"></button></div>
+    </div>
+  </div></div>
+
   <div class="ov" id="pick"><div class="card">
     <div><h2 id="pkTitle">Choose a weapon</h2><p id="pkSub"></p></div>
     <div class="btns" id="pkOpts"></div>
@@ -335,13 +352,13 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.21.0';
+const VERSION='0.22.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 // Game seconds per real second at 1× speed. Game rules count game seconds; anything shown to the player is divided by TS.
 const TS=4,SPEEDS=[1,1.5,2],gspd=()=>TS*(save.set.spd||1)*(rushing()?2:1);
 // Waves below half your best in this sector run at twice the chosen speed until the tower takes damage. Boss waves never rush.
-const rushing=()=>!!run&&!run.over&&save.set.rush!==false&&run.wave<Math.floor((save.sb[run.sec]||0)/2)&&run.wave%10!==0&&run.hp>=st('hp')*.999;
+const rushing=()=>!!run&&!run.over&&save.set.rush!==false&&run.wave<Math.floor((save.sb[run.sec]||0)/2)&&run.wave%10!==0&&run.wave!==UNLOCK&&run.hp>=st('hp')*.999;
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
 const fmt=n=>{if(!isFinite(n))return'∞';const a=Math.abs(n);if(a<1000)return a<10&&a%1>.05?a.toFixed(1):String(Math.floor(a));let i=-1,x=a;while(x>=1000&&i<SUF.length-1){x/=1000;i++}return(x<10?x.toFixed(2):x<100?x.toFixed(1):Math.floor(x))+SUF[i]};
 const pct=v=>(v*100).toFixed(v<.1&&v>0?1:0)+'%';
@@ -438,7 +455,7 @@ const WS={
 };
 
 // ---------- Sectors ----------
-// Each sector: look, music, movement mix, its own boss pair, difficulty and coin multiplier. Reach UNLOCK in one to open the next.
+// Each sector: look, music, movement mix, its own boss pair, difficulty and coin multiplier. Wave UNLOCK is a sector's final boss (finBoss): beating it clears the sector and opens the next.
 const UNLOCK=25;
 const SECT=[
  {name:'Nebula',blurb:'Where it all starts.',ui:['#140f2e','#1d1645','#2a2163','#3b3278'],bg:['#2a1f63','#181238','#0c0920'],bossBg:'#3a1a5a',ring:'160,140,255',star:'220,210,255',
@@ -463,7 +480,9 @@ const SECT=[
   mus:{s:4}},
 ];
 const BOSSNAME={boss:'The Warden',summ:'The Summoner',forge:'The Forge',kraken:'The Kraken',prism:'The Prism',eclipse:'The Eclipse'};
-const unlocked=k=>k===0||(save.sb[k-1]||0)>=UNLOCK;
+const finBoss=k=>SECT[k].bosses[0];
+// save.clr marks cleared sectors. save.unl keeps sectors open that were unlocked before 0.22.0, when reaching wave 25 was enough.
+const unlocked=k=>k===0||!!save.clr[k-1]||k<=(save.unl||0);
 let TH=SECT[0];
 function applyTheme(k){TH=SECT[k];const r=document.documentElement.style;['--bg','--bg2','--card','--line'].forEach((v,i)=>r.setProperty(v,TH.ui[i]));
   document.querySelector('meta[name=theme-color]').content=TH.ui[0]}
@@ -475,16 +494,19 @@ const MS=[
  ...[[1e3,40],[1e4,200],[1e5,1000],[1e6,4000]].map(([n,c])=>({id:'k'+n,name:'Destroy '+fmt(n)+' shapes',c,ok:g=>g.kills>=n})),
  ...[[50,50],[200,300],[500,900]].map(([n,c])=>({id:'p'+n,name:'Buy '+n+' workshop levels',c,ok:g=>g.perm>=n})),
  ...[[1,60],[2,200],[3,600],[4,1500]].map(([k,c])=>({id:'s'+k,name:'Unlock '+SECT[k].name,c,ok:()=>unlocked(k)})),
- {id:'sw',name:'Reach wave '+UNLOCK+' in '+SECT[4].name,c:3000,ok:()=>(save.sb[4]||0)>=UNLOCK},
+ ...[100,300,900,2000].map((c,k)=>({id:'c'+k,name:'Clear '+SECT[k].name,c,ok:()=>!!save.clr[k]})),
+ {id:'sw',name:'Clear '+SECT[4].name+' and win',c:5000,ok:()=>!!save.clr[4]},
 ];
 
 // ---------- Save ----------
-const fresh=()=>({v:1,coins:0,perm:{},best:0,sb:{},sector:0,runs:0,kills:0,bosses:0,dealt:0,time:0,ms:{},last:0,set:{spd:1,rush:true,auto:false,nums:true,shake:true,buy:1,music:.6,sfx:.8,autoab:false},t:0});
-function fix(s){const f=fresh();s=s&&typeof s==='object'?s:{};const o={...f,...s,perm:{...(s.perm||{})},ms:{...(s.ms||{})},sb:{...(s.sb||{})},set:{...f.set,...(s.set||{})}};
+const fresh=()=>({v:1,coins:0,perm:{},best:0,sb:{},clr:{},unl:0,won:null,sector:0,runs:0,kills:0,bosses:0,dealt:0,time:0,ms:{},last:0,set:{spd:1,rush:true,auto:false,nums:true,shake:true,buy:1,music:.6,sfx:.8,autoab:false},t:0});
+function fix(s){const f=fresh();s=s&&typeof s==='object'?s:{};const o={...f,...s,perm:{...(s.perm||{})},ms:{...(s.ms||{})},sb:{...(s.sb||{})},clr:{...(s.clr||{})},set:{...f.set,...(s.set||{})}};
   delete o.set.speed;if(!SPEEDS.includes(o.set.spd))o.set.spd=1; // before 0.17.0 'speed' was 1-4, and 4 is now 1×
   if(o.perm.offline){for(let k=0;k<o.perm.offline;k++)o.coins+=Math.ceil(6*1.17**k);delete o.perm.offline}
   if(o.perm.regen){for(let k=0;k<o.perm.regen;k++)o.coins+=Math.ceil(4*1.17**k);delete o.perm.regen}
-  if(!s.sb&&o.best)o.sb={0:o.best};if(!(o.sector>=0&&o.sector<5))o.sector=0;return o}
+  if(!s.sb&&o.best)o.sb={0:o.best};if(!(o.sector>=0&&o.sector<5))o.sector=0;
+  if(!s.clr){o.unl=0;while(o.unl<4&&(o.sb[o.unl]||0)>=UNLOCK)o.unl++}
+  return o}
 let save=fresh();
 try{const r=localStorage.getItem(KEY);if(r)save=fix(JSON.parse(r))}catch(e){}
 
@@ -574,6 +596,7 @@ function sfx(k,x){
     case'click':tone(1400,.025,'sine',.05);break;
     case'wave':[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.08,{at:now+i*.07}));break;
     case'boss':tone(70,1.4,'sawtooth',.22,{to:32,lp:500,att:.2});noise(1.2,.12,'lowpass',600,{to:80});[0,.35].forEach(d=>tone(55,.5,'sine',.35,{at:now+d,to:40}));break;
+    case'win':[523,659,784,1047,1319,1568].forEach((f,i)=>{tone(f,i>4?1.4:.3,'triangle',.11,{at:now+i*.13});tone(f/2,i>4?1.4:.3,'sine',.08,{at:now+i*.13})});[523,659,784].forEach(f=>tone(f,1.6,'sine',.06,{at:now+.8}));break;
     case'swarm':[880,0,880].forEach((f,i)=>f&&tone(f,.12,'square',.05,{at:now+i*.12,lp:2500}));break;
     case'pulse':noise(.4,.18,'lowpass',2400,{to:180});tone(180,.3,'sine',.15,{to:60});break;
     case'oc':tone(220,.6,'sawtooth',.1,{to:1320,lp:3000,att:.02});tone(440,.6,'square',.04,{to:1760,lp:2500});break;
@@ -877,7 +900,8 @@ function pickMove(w){const m=TH.mv,keys=Object.keys(m).filter(k=>k==='straight'|
 const BSP=.42,TR=.095,WL=20,OC_CD=50,OC_T=8,NOVA_CD=40;
 // Balance knobs: enemy health growth (hg, hg2 after wave 10, hg3 after wave 20, hl), enemy damage growth (dg, dg2 after wave 12), cash growth, Nova damage and knockback,
 // weapon damage scale (wd) and how much weapons grow with main gun fire power (wf), boss size (bs) and boss health (bh).
-const K={hg:1.16,hg2:1.305,hg3:1.22,hl:.06,dg:1.1,dg2:1.05,cg:1.06,nova:4,nk:.1,oc:2,wd:1,wf:.57,bs:1.5,bh:1.6};
+const K={hg:1.16,hg2:1.305,hg3:1.22,hl:.06,dg:1.1,dg2:1.05,cg:1.06,nova:4,nk:.1,oc:2,wd:1,wf:.57,bs:1.5,bh:1.6,
+  fb:[5,5,11,8,2.5],fs:1.25}; // final boss: health multiplier per sector, and size
 const hpm=w=>5*K.hg**(Math.min(w,10)-1)*K.hg2**Math.max(0,Math.min(w,20)-10)*K.hg3**Math.max(0,w-20)*(1+K.hl*(w-1));
 const dmm=w=>1.6*K.dg**(Math.min(w,12)-1)*K.dg2**Math.max(0,w-12)*(1+.03*(w-1));
 const cashm=w=>2*K.cg**(w-1)*(1+.1*(w-1));
@@ -892,7 +916,9 @@ function startWave(){
   const R=run;R.waveT=0;R.spawned=0;
   R.swarm=R.wave>=5&&R.wave%5===0&&R.wave%10!==0;
   R.quota=Math.min(R.swarm?110:70,Math.floor((7+R.wave*1.5)*(R.swarm?1.6:1)));
-  if(R.wave%10===0){const [A,B]=SECT[R.sec].bosses,first=R.wave%20===0?B:A;spawn(first);if(R.wave>=40)spawn(first===A?B:A);
+  if(R.wave===UNLOCK){R.swarm=false;R.quota=Math.floor(R.quota*.4);const k=finBoss(R.sec),e=spawn(k);e.fin=1;e.hp=e.mhp*=K.fb[R.sec];e.r*=K.fs;e.cash*=3;e.spd*=.6;
+    R.banner={s:BOSSNAME[k],sub:'Final boss',life:3.6,col:TYPES[k].col};R.shake=.6;sfx('boss');sfx('swarm')}
+  else if(R.wave%10===0){const [A,B]=SECT[R.sec].bosses,first=R.wave%20===0?B:A;spawn(first);if(R.wave>=40)spawn(first===A?B:A);
     R.banner={s:BOSSNAME[first],life:2.8,col:TYPES[first].col};sfx('boss')}
   else if(R.swarm){R.banner={s:'Swarm!',life:2.2,col:'#ffcf6b'};sfx('swarm')}
   if(R.wave%PICK_EVERY===0)openPick();
@@ -970,9 +996,26 @@ function hitTower(d,e){
   if(e&&lvl('thorns')){dsrc='thorns';hurt(e,gun()*st('thorns'),false,true);dsrc='gun'}
   if(run.hp<=0){run.hp=0;endRun(false)}
 }
+// Final boss: at two thirds and one third health it guards for a moment, falls back, calls shapes and speeds up.
+function finPhase(e){
+  const R=run,d=Math.hypot(e.x,e.y)||1,nd=Math.max(d,Math.min(.9,d+.3)),kinds=['sq','tri','hex','pent'];e.fin++;e.gd=3;e.vol=2;e.spd*=1.25;e.x*=nd/d;e.y*=nd/d;e.lx=undefined;
+  for(let i=0;i<4+e.fin*3&&R.en.length<140;i++){const a=i*6.283/(4+e.fin*3);spawn(kinds[i%(e.fin+1)],Math.cos(a)*1.04,Math.sin(a)*1.04)}
+  R.slow=.35;R.shake=Math.min(1,R.shake+.6);R.banner={s:e.fin>2?'Enraged!':'It fights back!',life:1.8,col:TYPES[e.k].col};sfx('boss');
+  R.rings.push({r:e.r,life:.9,col:RG(TYPES[e.k].col),w:9,x:e.x,y:e.y},{r:e.r*.5,life:.7,col:'255,255,255',w:5,x:e.x,y:e.y});
+}
+// The final boss is down: clear the arena, save the clear at once, and show the victory screen the first time.
+function finDown(e){
+  const R=run,k=R.sec,first=!save.clr[k];R.inv=Math.max(R.inv||0,8);R.es=[];R.won=true;R.slow=first?1.6:.8;R.shake=1;sfx('nova');sfx('win');
+  R.banner={s:SECT[k].name+' cleared!',life:2.6,col:'#ffcf6b'};
+  R.rings.push({r:.05,life:1.3,col:'255,207,107',w:14,x:e.x,y:e.y},{r:TR,life:1.1,col:'255,255,255',w:8});
+  for(const o of R.en.slice())if(!o.dead&&o!==e){o.dead=true;kill(o)}
+  R.en=R.en.filter(o=>!o.dead);
+  if(first){const g=save.coins;save.clr[k]=1;if(k===4)save.won={time:save.time+R.time,runs:save.runs+1,kills:save.kills+R.kills,bosses:save.bosses+R.bosses,t:Date.now()};checkMs();R.winC=save.coins-g;persist();R.vicT=1.7}
+}
 function hurt(e,d,crit,silent){
   if(e.cold&&run.cs)d*=1+run.cs.frost;
   if(e.shOn)d*=.15;
+  if(e.fin){if(e.gd>0)return;const f=e.mhp*(3-e.fin)/3;if(e.fin<3&&e.hp-d<=f){d=Math.max(0,e.hp-f);finPhase(e)}}
   {const v=Math.min(d,Math.max(0,e.hp)),f=e.cold&&run.cs?run.cs.frost/(1+run.cs.frost):0,Q=run.src||(run.src={});run.dealt+=v;Q[dsrc]=(Q[dsrc]||0)+v*(1-f);if(f)Q.cryo=(Q.cryo||0)+v*f}
   e.hp-=d;if(!silent&&e.flash<-.25)e.flash=.08;
   if(!silent)sfx('hit');
@@ -982,13 +1025,14 @@ function hurt(e,d,crit,silent){
 }
 function kill(e){
   const T=TYPES[e.k];run.kills++;run.cash+=e.cash*st('cash');
-  if(T.boss){const c=Math.ceil(run.wave/2*st('coin')*SECT[run.sec].cm);run.coins+=c;run.bosses++;floatText(e.x,e.y,'+'+c+' ◆','#6ee7c8');sfx('bigkill');sfx('coin');
+  if(T.boss){const c=Math.ceil(run.wave/2*(e.fin?4:1)*st('coin')*SECT[run.sec].cm);run.coins+=c;run.bosses++;floatText(e.x,e.y,'+'+c+' ◆','#6ee7c8');sfx('bigkill');sfx('coin');
     run.slow=.55;run.shake=1;run.rr=(run.rr||0)+1;run.rings.push({r:e.r,life:.9,col:'255,255,255',w:9,x:e.x,y:e.y},{r:e.r*.5,life:.8,col:'255,207,107',w:5,x:e.x,y:e.y})}
   else if(T.bar)sfx('bigkill');else sfx('kill');
   if(T.split)for(let i=0;i<2;i++)spawn('mini',e.x+(Math.random()-.5)*.05,e.y+(Math.random()-.5)*.05);
   if(T.shatter)for(let i=0;i<3;i++){const a=i*2.09;spawn('shard',e.x+Math.cos(a)*.06,e.y+Math.sin(a)*.06)}
   const n=T.boss?36:8;
   for(let i=0;i<n&&run.fx.length<320;i++){const a=Math.random()*6.28,s=.15+Math.random()*(T.boss?.9:.5);run.fx.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,col:ecol(e),sz:2+Math.random()*3})}
+  if(e.fin)finDown(e);
 }
 function floatText(x,y,s,col){run.txt.push({x,y,s,col,life:1.4,big:true})}
 const abMult=()=>1-permSt('abcd');
@@ -1004,11 +1048,12 @@ function step(dt){
   const R=run,vdt=dt/gspd();R.time+=dt;R.vt=(R.vt||0)+vdt;R.waveT+=dt;R.inv=Math.max(0,(R.inv||0)-dt);
   // spawning and waves
   while(R.spawned<R.quota&&R.waveT>=R.spawned*(WL*.85/R.quota)){spawn(pickType(R.wave,R.swarm));R.spawned++}
-  if(R.waveT>=WL){
+  // The final boss holds its wave until it falls.
+  if(R.waveT>=WL&&!(R.wave===UNLOCK&&R.en.some(e=>e.fin&&!e.dead))){
     const bonus=Math.min(R.cash*st('interest'),R.wave*8*cashm(R.wave));
     if(bonus>=1){R.cash+=bonus;floatText(0,-.22,'+$'+fmt(bonus)+' interest','#ffcf6b')}
     const c=Math.ceil((1+R.wave*.35)*st('coin')*SECT[R.sec].cm);R.coins+=c;floatText(0,-.14,'Wave '+R.wave+' cleared  +'+c+' ◆','#6ee7c8');sfx('wave');
-    R.wave++;if(R.wave===UNLOCK&&R.sec<4&&(save.sb[R.sec]||0)<UNLOCK){save.sb[R.sec]=UNLOCK;persist();toast(SECT[R.sec+1].name+' unlocked!');sfx('ms')}
+    R.wave++;
     startWave();
   }
   // abilities
@@ -1024,6 +1069,8 @@ function step(dt){
     if(e.bt>0){e.bt-=dt;dsrc='plasma';hurt(e,e.bd*dt,false,true);dsrc='gun';if(e.dead)continue}
     if(T.summon){e.sum-=dt;if(e.sum<=0&&R.en.length<140){e.sum=3;for(let i=0;i<2;i++)spawn('sq',e.x+(Math.random()-.5)*.08,e.y+(Math.random()-.5)*.08)}}
     if(T.brood&&e.ot>0){e.sum-=dt;if(e.sum<=0&&R.en.length<140){e.sum=3.5;for(let i=0;i<3;i++)spawn('tri',e.x+(Math.random()-.5)*.08,e.y+(Math.random()-.5)*.08)}}
+    if(e.gd>0)e.gd-=dt;
+    if(e.fin&&!T.fireballs||e.fin>1){e.vol=(e.vol??3)-dt;if(e.vol<=0&&d<.95){e.vol=4.4-e.fin*.6;sfx('eshot');const n=e.fin>2?2:1;for(let i=-n;i<=n;i++){const a=Math.atan2(-e.y,-e.x)+i*.24;R.es.push({x:e.x,y:e.y,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,dmg:e.dmg*.2,big:true})}}}
     if(T.fireballs){e.fire-=dt;if(e.fire<=0&&d<.95){e.fire=3.2;sfx('eshot');for(const o of[-.25,0,.25]){const a=Math.atan2(-e.y,-e.x)+o;R.es.push({x:e.x,y:e.y,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,dmg:e.dmg*.6,big:true})}}}
     if(T.blink){e.blk-=dt;if(e.blk<=0){e.blk=4.5;const a=Math.atan2(e.y,e.x)+(Math.random()<.5?-1:1)*(.8+Math.random()*.8),nd=Math.max(TR+e.r+.05,d-.06);
       R.rings.push({r:e.r,life:.4,col:'223,244,255',x:e.x,y:e.y});e.x=Math.cos(a)*nd;e.y=Math.sin(a)*nd;R.rings.push({r:e.r,life:.4,col:'223,244,255',x:e.x,y:e.y});sfx('zap')}}
@@ -1193,8 +1240,8 @@ function endRun(quit){
   sfx('over');
   {const Q=Object.entries(R.src||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,6),tot=Object.values(R.src||{}).reduce((a,b)=>a+b,0)||1;
     $('oSrc').innerHTML=Q.length?'<h3>Damage by source</h3>'+Q.map(([k,v])=>`<div style="--c:${WEAP[k]?.col||'#a8a1d6'};--w:${Math.max(2,100*v/Q[0][1])}%"><span>${icon(k,'s')}${WEAP[k]?.name||SRCN[k]||k}</span><i></i><b>${Math.round(100*v/tot)}%</b></div>`).join(''):''}
-  $('oTitle').textContent=quit?'Run ended':'The spire fell';
-  $('oSub').innerHTML=SECT[R.sec].name+' · '+(newBest?'<span class="new">New best wave!</span>':'best wave '+(save.sb[R.sec]||0))+(!quit&&R.killer?' · Finished off by '+(BOSSNAME[R.killer]||KILLN[R.killer]||'a shape'):'');
+  const fb=R.en.find(e=>e.fin&&!e.dead);$('oTitle').textContent=R.won&&quit?SECT[R.sec].name+' cleared':quit?'Run ended':'The spire fell';
+  $('oSub').innerHTML=SECT[R.sec].name+' · '+(newBest?'<span class="new">New best wave!</span>':'best wave '+(save.sb[R.sec]||0))+(!quit&&R.killer?' · Finished off by '+(BOSSNAME[R.killer]||KILLN[R.killer]||'a shape'):'')+(fb?'<br><b style="color:var(--gold)">'+BOSSNAME[fb.k]+' had '+Math.max(1,Math.round(100*fb.hp/fb.mhp))+'% health left</b>':'');
   $('oWave').textContent=R.wave;$('oKills').textContent=fmt(R.kills);$('oCoins').textContent='+'+fmt(R.coins);
   $('oTime').textContent=clock(R.time/TS);$('oDmg').textContent=fmt(R.dealt);$('oBoss').textContent=R.bosses;
   if(quit){show('over');return}
@@ -1349,6 +1396,9 @@ function drawEnemy(c,e,x,y,r,t){
     const a=Math.atan2(CY-y,CX-x),ex=x+Math.cos(a)*r*.16,ey=y+Math.sin(a)*r*.16;
     glow(c,x,y,r*.55,RG(col),.7+.2*Math.sin(t*5));c.fillStyle='#fff';c.beginPath();c.arc(ex,ey,r*.24,0,6.283);c.fill();c.fillStyle=light(col,-.2);c.beginPath();c.arc(ex+Math.cos(a)*r*.05,ey+Math.sin(a)*r*.05,r*.15,0,6.283);c.fill();c.fillStyle='#0b0720';c.beginPath();c.arc(ex+Math.cos(a)*r*.08,ey+Math.sin(a)*r*.08,r*.07,0,6.283);c.fill()}
   else c.drawImage(s,x-w/2,y-w/2,w,w);
+  if(e.fin){c.save();c.translate(x,y);c.rotate(-t*.6);c.lineWidth=3;c.strokeStyle='#ffcf6b';c.setLineDash([r*.5,r*.285]);c.beginPath();c.arc(0,0,r*1.55,0,6.283);c.stroke();c.setLineDash([]);
+    c.fillStyle='#ffcf6b';for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.beginPath();c.moveTo(r*1.45,-r*.12);c.lineTo(r*1.85,0);c.lineTo(r*1.45,r*.12);c.fill()}c.restore();
+    if(e.gd>0){c.globalAlpha=.25+.2*Math.sin(t*14);c.fillStyle='#fff';c.beginPath();c.arc(x,y,r*1.5,0,6.283);c.fill();c.globalAlpha=1}}
   if(e.flash>0){c.globalAlpha=.75;poly(x,y,r,T.sides,T.rot+(T.boss?e.rot:0));c.fillStyle='#fff';c.fill();c.globalAlpha=1}
 }
 
@@ -1519,15 +1569,15 @@ function draw(dt){
       if(x.big){c.font='600 15px "Chakra Petch",sans-serif';c.fillStyle=x.col}
       else{c.font=(x.crit?'700 15px':'600 12px')+' "Chakra Petch",sans-serif';c.fillStyle=x.crit?'#ffcf6b':'#f3efff'}
       c.fillText(x.s||fmt(x.v),CX+x.x*S,CY+x.y*S)}
-    if(R.banner){const b=R.banner;c.globalAlpha=Math.min(1,b.life*2);c.font=(b.small?'600 17px':'700 34px')+' "Chakra Petch",sans-serif';c.fillStyle=b.col;c.fillText(b.s,CX,CY-S*(b.small?.55:.5))}
+    if(R.banner){const b=R.banner;c.globalAlpha=Math.min(1,b.life*2);c.font=(b.small?'600 17px':'700 34px')+' "Chakra Petch",sans-serif';c.fillStyle=b.col;c.fillText(b.s,CX,CY-S*(b.small?.55:.5));if(b.sub){c.font='700 15px "Chakra Petch",sans-serif';c.fillStyle='#ffcf6b';c.fillText(b.sub,CX,CY-S*.5-34)}}
     c.globalAlpha=1}
   c.setTransform(DPR,0,0,DPR,0,0);
   const vg=c.createRadialGradient(CX,CY,Math.min(W,H)*.45,CX,CY,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');c.fillStyle=vg;c.fillRect(0,0,W,H);
   // Boss health bars: top center upright, top left (under the wave number) sideways, clear of the arena.
   if(R&&!R.over){const land=W>H,bw=land?96:Math.min(170,W*.42);let y=HTOP+(land?66:12);const x=land?14:CX-bw/2;
     for(const e of R.en){if(!TYPES[e.k].boss||e.dead)continue;const f=Math.max(0,e.hp/e.mhp);e.hs=Math.max(f,(e.hs??1)-dt*.35);
-      c.textAlign=land?'left':'center';c.font='700 13px "Chakra Petch",sans-serif';c.fillStyle='#f3efff';c.fillText(BOSSNAME[e.k],land?x:CX,y);
-      c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x,y+5,bw,7);c.fillStyle='#f3efff';c.fillRect(x,y+5,bw*e.hs,7);c.fillStyle=TYPES[e.k].col;c.fillRect(x,y+5,bw*f,7);y+=30}}
+      c.textAlign=land?'left':'center';c.font='700 13px "Chakra Petch",sans-serif';c.fillStyle='#f3efff';c.fillText((e.fin?'★ ':'')+BOSSNAME[e.k],land?x:CX,y);
+      c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x,y+5,bw,7);c.fillStyle='#f3efff';c.fillRect(x,y+5,bw*e.hs,7);c.fillStyle=e.gd>0?'#fff':TYPES[e.k].col;c.fillRect(x,y+5,bw*f,7);if(e.fin){c.strokeStyle='#ffcf6b';c.lineWidth=1.5;c.strokeRect(x-1,y+4,bw+2,9);c.fillStyle='#ffcf6b';for(const q of[1/3,2/3])c.fillRect(x+bw*q-1,y+4,2,9)}y+=30}}
   if(R&&R.hurt>0){const v=c.createRadialGradient(CX,CY,Math.min(W,H)*.3,CX,CY,Math.max(W,H)*.75);v.addColorStop(0,'rgba(255,40,60,0)');v.addColorStop(1,`rgba(255,40,60,${R.hurt*.4})`);c.fillStyle=v;c.fillRect(0,0,W,H)}
 }
 // ---------- UI ----------
@@ -1564,16 +1614,20 @@ function refreshShop(){
 function refreshMenu(){
   const k=save.sector,SE=SECT[k],ok=unlocked(k);if(!run)applyTheme(k);
   $('secName').textContent=SE.name+'  '+(k+1)+'/5';
-  $('secInfo').textContent=ok?SE.blurb+' Best wave '+(save.sb[k]||0)+' · coins ×'+SE.cm:'Locked: reach wave '+UNLOCK+' in '+SECT[k-1].name;
+  $('secInfo').textContent=ok?SE.blurb+' Best wave '+(save.sb[k]||0)+' · coins ×'+SE.cm:'Locked: defeat '+BOSSNAME[finBoss(k-1)]+' in '+SECT[k-1].name;
+  $('secGoal').textContent=!ok?'':save.clr[k]?'★ Cleared. Endless from wave '+(UNLOCK+1):'Goal: '+BOSSNAME[finBoss(k)]+', wave '+UNLOCK;
+  $('secMap').innerHTML=mapHtml(k);
   $('bPlay').disabled=!ok;$('bPlay').textContent=ok?'Play':'Locked';
   $('mBest').textContent=save.best;$('mCoins').textContent=fmt(save.coins);$('mRuns').textContent=save.runs}
+// The road through the five sectors: cleared, open or locked. Tap one to select it.
+const mapHtml=k=>SECT.map((S,i)=>`<button data-k="${i}" class="${save.clr[i]?'clr':unlocked(i)?'':'lock'}${i===k?' on':''}" style="--c:${S.col.sq};--d:${S.ui[3]}" aria-label="${S.name}${save.clr[i]?', cleared':unlocked(i)?'':', locked'}">${save.clr[i]?'★':i+1}</button>`).join('');
 function refreshRec(){
   const g=gstats();
   $('recStats').innerHTML=[...SECT.map((S,k)=>[unlocked(k)?(save.sb[k]||0):'–',S.name]),[fmt(g.kills),'Shapes'],[g.bosses,'Bosses'],[save.runs,'Runs'],[fmt(save.dealt),'Damage'],[clock(save.time/TS),'Play time']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
   $('msList').innerHTML=MS.map(m=>`<div class="ms${save.ms[m.id]?' done':''}"><b>${m.name}</b><span>${save.ms[m.id]?'✓ ':''}◆${fmt(m.c)}</span></div>`).join('');
 }
 function refreshHud(){
-  const R=run;
+  const R=run;$('wave').dataset.g=R&&!R.won&&R.wave<=UNLOCK?'/'+UNLOCK:'';
   if(!R){$('wave').textContent='–';$('cash').textContent='$0';$('coins').textContent='◆'+fmt(save.coins);$('abil').style.display='none';return}
   $('abil').style.display='flex';
   $('wave').textContent=R.wave;$('hw').classList.toggle('fast',rushing());
@@ -1615,6 +1669,7 @@ holdBuy($('shopUps'),(id,held)=>{const ok=wsBuy(U[id]);sfx(ok?'buy':'nope');if(o
 function play(){if(!unlocked(save.sector))return;sfx('click');newRun();applyTheme(run.sec);paused=false;show('');buildUps($('runUps'),runTab,false);refreshAll()}
 $('bPlay').onclick=play;
 function setSector(dk){save.sector=(save.sector+dk+5)%5;sfx('click');persist();refreshMenu();refreshHud()}
+$('secMap').onclick=e=>{const b=e.target.closest('button');if(b)setSector(+b.dataset.k-save.sector)};
 $('sPrev').onclick=()=>setSector(-1);$('sNext').onclick=()=>setSector(1);$('bAgain').onclick=play;
 let shopFrom='menu',setFrom='menu';
 function openShop(from){sfx('click');shopFrom=from;buildUps($('shopUps'),shopTab,true);refreshShop();show('shop')}
@@ -1652,6 +1707,19 @@ $('bBuy').onclick=()=>{const o=[1,10,'max'];save.set.buy=o[(o.indexOf(save.set.b
 $('bOc').onclick=()=>{if(!useOc())sfx('nope');refreshHud()};
 $('bNova').onclick=()=>{if(!useNova())sfx('nope');refreshHud()};
 function doPause(){if(!run||run.over||run.pick)return;paused=true;$('pInfo').textContent='Wave '+run.wave+' · '+fmt(run.kills)+' kills · +'+fmt(run.coins)+' coins this run';show('pause')}
+// Victory screen, the first time a sector is cleared. The run is paused behind it while fireworks play.
+function showWin(){
+  const R=run,k=R.sec,B=BOSSNAME[finBoss(k)],W=save.won,end=k===4&&W;paused=true;R.fw=0;R.banner=null;$('toast').innerHTML='';
+  $('wTitle').textContent=end?'You won!':SECT[k].name+' cleared';
+  $('wSub').textContent=end?B+' has fallen and every shape has scattered. The spire stands.':B+' has fallen. '+SECT[k+1].name+' is open.';
+  $('wMap').innerHTML=mapHtml(k);
+  $('wStats').innerHTML=(end?[[clock(W.time/TS),'Total time'],[W.runs,'Runs'],[fmt(W.kills),'Shapes'],[W.bosses,'Bosses'],[fmt(save.dealt+R.dealt),'Damage'],['+'+fmt(R.winC||0),'Coins']]:[[clock(R.time/TS),'Time'],[fmt(R.kills),'Shapes'],['+'+fmt(R.winC||0),'Coins']]).map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
+  $('bNext').hidden=k===4;if(k<4)$('bNext').textContent='Play '+SECT[k+1].name;$('bFinish').parentElement.style.gridTemplateColumns=k===4?'1fr':'';
+  show('win');
+}
+$('bKeep').onclick=()=>{sfx('click');paused=false;show('')};
+$('bFinish').onclick=()=>{paused=false;endRun(true)};
+$('bNext').onclick=()=>{const k=run.sec+1;paused=false;endRun(true);save.sector=k;persist();play()};
 $('bPause').onclick=()=>{sfx('click');doPause()};
 $('bResume').onclick=()=>{sfx('click');paused=false;show('')};
 $('bQuit').onclick=()=>{paused=false;endRun(true)};
@@ -1707,7 +1775,9 @@ function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(run&&run.pick&&!paused){if(save.set.auto){run.pick.t-=dt;$('pkAuto').textContent='Auto-buy is on: choosing the first option in '+Math.ceil(run.pick.t)+'s';if(run.pick.t<=0)choose(0)}}
   else if(run&&run.over&&run.endT>0){fxStep(dt);run.shake=Math.max(0,run.shake-dt);run.endT-=dt;if(run.endT<=0)show('over')}
-  else if(run&&!run.over&&!paused){let g=dt*gspd();if(run.slow>0){run.slow-=dt;g*=.2}while(g>0){const s=Math.min(g,1/60);step(s);g-=s;if(run.over)break}}
+  else if(run&&paused&&$('win').classList.contains('show')){fxStep(dt);if((run.fw-=dt)<=0){run.fw=.35;const x=(Math.random()-.5)*1.7,y=(Math.random()-.5)*2.2,col=['#ff6b4a','#ffcf6b','#6ee7c8','#c77dff','#4cc9f0'][Math.floor(Math.random()*5)];
+    run.rings.push({r:.02,life:.4,col:RG(col),x,y});for(let i=0;i<30;i++){const a=i*.21,v=.2+Math.random()*.35;run.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.6+Math.random()*.7,col,sz:2+Math.random()*3})}}}
+  else if(run&&!run.over&&!paused){if(run.vicT>0&&(run.vicT-=dt)<=0)showWin();let g=dt*gspd();if(run.slow>0){run.slow-=dt;g*=.2}while(g>0&&!paused){const s=Math.min(g,1/60);step(s);g-=s;if(run.over)break}}
   draw(dt);menuBg(dt);menuArt(dt);
   {const live=run&&!run.over;Music.duck=!!(live&&paused);if(!run||run.over||!run.pick)Music.level=live?(run.en.some(e=>TYPES[e.k].boss)?2:1):0}
   uiT-=dt;if(uiT<=0||uiDirty){uiT=.12;uiDirty=false;refreshHud();refreshRunUps()}

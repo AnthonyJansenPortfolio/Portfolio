@@ -86,7 +86,7 @@ headers, in this order:
   `blink`, `shatter`, `shield`).
 - **Sectors:** Nebula, Ember Rift, Deep Tide, Glacier, Solar Core. Each sets
   colors, music, movement mix, its bosses, enemy health and damage multipliers
-  (`hm`, `dm`) and a coin multiplier (`cm`). Wave 25 in one unlocks the next.
+  (`hm`, `dm`) and a coin multiplier (`cm`). Beating the final boss at wave 25 unlocks the next.
 - **Abilities:** Overcharge and Nova, optional auto-use in Settings.
 - **Health is fixed per run** (owner's rule): `hp` is Workshop only and
   nothing heals during a run. Don't add regeneration, lifesteal or in-run
@@ -105,6 +105,13 @@ headers, in this order:
   `data/users/<id>/spire` (the newest copy wins), and `claude.hot` keeps a run
   going across page updates. All `self.claude` use is optional, so the
   GitHub Pages copy works without it.
+
+## Winning (0.22.0)
+
+- Wave `UNLOCK` (25) is the sector's final boss, `finBoss(k)` (the first entry in its `bosses`). `startWave` marks it `e.fin=1`; `finPhase` raises that to 2 and 3 at two thirds and one third health, with a guard (`e.gd`) that blocks damage. The wave timer waits while it lives.
+- `finDown` saves the clear at once (`save.clr[k]`), empties the arena and, the first time only, opens the `#win` screen through `R.vicT`. Clearing sector 4 also fills `save.won`.
+- `unlocked(k)` needs the previous sector cleared. `save.unl` keeps sectors open for saves from before 0.22.0 (set once in `fix`).
+- Tune with `K.fb` (boss health per sector) and `K.fs` (size). Targets: a new tower with a little Health beats The Warden, and a tower that dies around wave 32 in Solar Core beats The Eclipse about three times in four.
 
 ## Art (0.20.0)
 

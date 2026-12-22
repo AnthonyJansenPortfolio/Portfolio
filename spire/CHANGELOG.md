@@ -7,6 +7,16 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.22.0
+
+- **You can win now.** Wave 25 in every sector is a final boss: The Warden, The Forge, The Kraken, The Prism and The Eclipse. Beat it to clear the sector and open the next one.
+- **Beating The Eclipse in Solar Core wins the game,** with an ending that shows your total time and runs.
+- Final bosses are bigger, wear a gold crown and fire volleys. At two thirds and one third health they guard, fall back, call in shapes and speed up. The wave waits until one of you falls.
+- After any win you can keep going in endless mode, or go straight to the next sector.
+- The menu has a map of the five sectors and your current goal. If a final boss beats you, the summary shows how much health it had left.
+- New coin rewards for clearing each sector.
+- Sectors you had already unlocked stay unlocked, but their final bosses still need beating.
+
 ## 0.21.0
 
 - **Music polish.** Same songs and melodies, smoother sound.
