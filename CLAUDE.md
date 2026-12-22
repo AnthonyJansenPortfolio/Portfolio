@@ -1,12 +1,17 @@
 # Notes for Claude
 
-This repo holds two things:
+This repo holds three things:
 
 - **Data science notebooks** (`*.ipynb`, `README.md`): the owner's MIT applied
   data science portfolio. Don't change them unless asked.
 - **Spire** (`spire/`): an original, ad-free phone game the owner plays.
   GitHub Pages serves it from `main` at
   https://anthonyjansenportfolio.github.io/Portfolio/spire/
+- **Holdfast** (`holdfast/`): an original, ad-free solo kingdom strategy game,
+  set up the same way, at
+  https://anthonyjansenportfolio.github.io/Portfolio/holdfast/
+  Read `holdfast/README.md` first. It is horizontal only, including when the
+  phone is held upright. Test with `node holdfast/tools/smoke.js`.
 
 Before working on Spire, read `spire/README.md` (code layout, release steps,
 balance targets, phone gotchas) and the top of `spire/CHANGELOG.md`.
