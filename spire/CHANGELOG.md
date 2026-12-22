@@ -7,6 +7,11 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.23.1
+
+- **Save codes load even if your phone changes the start.** A code that begins with `spire1:` instead of `SPIRE1:` now works.
+- The save code box asks the phone not to autocorrect what you paste.
+
 ## 0.23.0
 
 - **Ascension.** Winning the game now opens five harder tiers. Replay the five sectors with your whole Workshop, for more coins. Each tier adds a twist and keeps the earlier ones:

@@ -338,7 +338,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
     <h2>Transfer progress</h2>
     <p>Copy your save code before deleting the app, then load it into the new install. The code holds your coins, Workshop levels, records and settings.</p>
     <button class="big" id="xCopy">Copy save code</button>
-    <textarea id="xCode" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a save code here"></textarea>
+    <textarea id="xCode" rows="4" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Paste a save code here"></textarea>
     <button class="sec" id="xLoad">Load pasted code</button>
     <p id="xMsg"></p>
     <button class="sec" id="xBack">Back</button>
@@ -362,7 +362,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.23.0';
+const VERSION='0.23.1';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 // Game seconds per real second at 1× speed. Game rules count game seconds; anything shown to the player is divided by TS.
@@ -1743,7 +1743,7 @@ function openSet(from){sfx('click');setFrom=from;refreshCtl();show('settings')}
 $('bSet').onclick=()=>openSet('menu');$('bPauseSet').onclick=()=>openSet('pause');
 // Save codes: "SPIRE1:" + base64 of the save JSON. Used to move progress between installs.
 const encSave=()=>'SPIRE1:'+btoa(unescape(encodeURIComponent(JSON.stringify(save))));
-function decSave(c){c=String(c||'').trim();if(!c.startsWith('SPIRE1:'))return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(7)))));return o&&typeof o==='object'&&typeof o.coins==='number'?fix(o):null}catch(e){return null}}
+function decSave(c){c=String(c||'').trim();if(!/^spire1:/i.test(c))return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(7)))));return o&&typeof o==='object'&&typeof o.coins==='number'?fix(o):null}catch(e){return null}}
 $('tXfer').onclick=()=>{sfx('click');$('xCode').value='';$('xMsg').textContent='';show('xfer')};
 $('xBack').onclick=()=>{sfx('click');show('settings')};
 $('xCopy').onclick=async()=>{const c=encSave();$('xCode').value=c;let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(e){}
