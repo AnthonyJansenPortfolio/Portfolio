@@ -134,6 +134,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
   .stats div{padding:8px}
   #shop .card,#rec .card{width:min(820px,100%)}
   #shop .ups{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #asc .card{width:min(820px,100%)}#ascList{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
   #pkOpts{grid-template-columns:repeat(3,minmax(0,1fr))}
   #pick .card{width:min(820px,100%)}
 }
@@ -166,6 +167,7 @@ p{margin:0;color:var(--mute)}
 .stats span{font-size:13px;color:var(--mute)}
 .btns{display:grid;gap:8px}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#asc .card{grid-template-rows:auto minmax(0,1fr) auto}#ascList{grid-auto-rows:max-content}#asc .opt:disabled{opacity:.5}#asc .opt.on{box-shadow:inset 0 0 0 2px var(--c)}#bAsc{color:var(--gold)}#bAsc[hidden],#mTag[hidden]{display:none}
 #shop .card{width:min(560px,100%);height:100%;grid-template-rows:auto auto 1fr auto}
 #shop .ups{max-height:none;overflow-y:auto}
 #rec .card{height:100%;grid-template-rows:auto 1fr auto}
@@ -228,7 +230,8 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
   <div class="ov show" id="menu"><div class="card">
     <div class="mcol">
     <div class="hero"><canvas id="mArt" aria-hidden="true"></canvas><h1>Spire</h1></div>
-    <p>Hold the center. Every run makes the next one stronger.</p>
+    <p id="mTag">Hold the center. Every run makes the next one stronger.</p>
+    <button class="sec" id="bAsc" hidden></button>
     <div class="stats">
       <div><b id="mBest">0</b><span>Best wave</span></div>
       <div><b id="mCoins">0</b><span>Coins</span></div>
@@ -251,6 +254,12 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
     </div>
   </div></div>
 
+  <div class="ov" id="asc"><div class="card">
+    <div><h2>Ascension</h2><p>Replay the five sectors at a harder tier. You keep your Workshop. Each tier adds a twist to the ones before it and pays more coins.</p></div>
+    <div class="list" id="ascList"></div>
+    <button class="sec" id="bAscBack">Back</button>
+  </div></div>
+
   <div class="ov" id="shop"><div class="card">
     <div class="row" style="justify-content:space-between"><h2>Workshop</h2><div class="money" id="sCoins" style="color:var(--good)">◆0</div></div>
     <div class="tabs" id="shopTabs">
@@ -265,6 +274,7 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
   <div class="ov" id="rec"><div class="card">
     <h2>Records</h2>
     <div class="list">
+      <p id="recHead" hidden></p>
       <div class="stats" id="recStats"></div>
       <h3>Milestones</h3>
       <div class="list" id="msList"></div>
@@ -352,13 +362,13 @@ input[type=range]{width:55%;accent-color:var(--good);height:32px}
 <script>
 {
 // Bump VERSION here and in version.json together, and add a CHANGELOG.md entry.
-const VERSION='0.22.0';
+const VERSION='0.23.0';
 const $=i=>document.getElementById(i);
 const KEY='spire.save.v1';
 // Game seconds per real second at 1× speed. Game rules count game seconds; anything shown to the player is divided by TS.
 const TS=4,SPEEDS=[1,1.5,2],gspd=()=>TS*(save.set.spd||1)*(rushing()?2:1);
 // Waves below half your best in this sector run at twice the chosen speed until the tower takes damage. Boss waves never rush.
-const rushing=()=>!!run&&!run.over&&save.set.rush!==false&&run.wave<Math.floor((save.sb[run.sec]||0)/2)&&run.wave%10!==0&&run.wave!==UNLOCK&&run.hp>=st('hp')*.999;
+const rushing=()=>!!run&&!run.over&&save.set.rush!==false&&run.wave<Math.floor((tier(run.asc).sb[run.sec]||0)/2)&&run.wave%10!==0&&run.wave!==UNLOCK&&run.hp>=st('hp')*.999;
 const SUF=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
 const fmt=n=>{if(!isFinite(n))return'∞';const a=Math.abs(n);if(a<1000)return a<10&&a%1>.05?a.toFixed(1):String(Math.floor(a));let i=-1,x=a;while(x>=1000&&i<SUF.length-1){x/=1000;i++}return(x<10?x.toFixed(2):x<100?x.toFixed(1):Math.floor(x))+SUF[i]};
 const pct=v=>(v*100).toFixed(v<.1&&v>0?1:0)+'%';
@@ -386,6 +396,9 @@ const UPS=[
  {id:'wmast',d:'Damage of every extra weapon (not the main gun).',tab:'atk',name:'Weapon power',ws:true,wc:8,max:60,v:l=>1+.06*l,f:v=>'×'+v.toFixed(2)},
 ];
 const U={};UPS.forEach(u=>U[u.id]=u);
+// Workshop price of level k+1. Upgrades with a max get only slightly dearer after level WC_K, so every max is reachable.
+const WC_K=30,WC_G=1.04;
+const wsPrice=(u,k)=>Math.ceil(u.max&&!u.wg?u.wc*1.17**Math.min(k,WC_K)*WC_G**Math.max(0,k-WC_K):u.wc*(u.wg||1.17)**k);
 
 // ---------- Weapons and modifiers ----------
 // Extra weapons scale off the main gun's damage. Every PICK_EVERY waves a pick offers 3 choices:
@@ -482,10 +495,29 @@ const SECT=[
 const BOSSNAME={boss:'The Warden',summ:'The Summoner',forge:'The Forge',kraken:'The Kraken',prism:'The Prism',eclipse:'The Eclipse'};
 const finBoss=k=>SECT[k].bosses[0];
 // save.clr marks cleared sectors. save.unl keeps sectors open that were unlocked before 0.22.0, when reaching wave 25 was enough.
-const unlocked=k=>k===0||!!save.clr[k-1]||k<=(save.unl||0);
+const unlocked=(k,t=save.asc)=>k===0||!!tier(t).clr[k-1]||!t&&k<=(save.unl||0);
 let TH=SECT[0];
 function applyTheme(k){TH=SECT[k];const r=document.documentElement.style;['--bg','--bg2','--card','--line'].forEach((v,i)=>r.setProperty(v,TH.ui[i]));
   document.querySelector('meta[name=theme-color]').content=TH.ui[0]}
+
+// ---------- Ascension ----------
+// After the win the five sectors can be replayed at harder tiers with the same Workshop. Tier 0 is the normal game.
+// Each tier adds its twist on top of the earlier ones. save.asc is the chosen tier, save.ascMax the highest open one.
+// h: shape health and dm: shape damage, both relative to normal Solar Core. cm: coin multiplier on top of the sector's.
+// ASC_S spreads each tier's health over the five sectors, ASC_D its damage.
+const ASC=[null,
+ {name:'Elites',d:'Some shapes are elites: bigger, tougher and worth far more cash.',h:3,dm:1.3,cm:2},
+ {name:'Rush',d:'Shapes move 25% faster.',h:6.5,dm:1.55,cm:3},
+ {name:'Splitters',d:'Squares break into two smaller ones.',h:12,dm:1.8,cm:4.5},
+ {name:'Double trouble',d:'Bosses come in pairs, and final bosses call for help.',h:20,dm:2.1,cm:6.5},
+ {name:'Fury',d:'Shapes below half health charge at the tower.',h:32,dm:2.4,cm:9},
+],ASC_N=ASC.length-1,ASC_S=[.3,.45,.6,.8,1],ASC_D=[.8,.85,.9,.95,1];
+const secHm=(k,t)=>t?SECT[4].hm*ASC[t].h*ASC_S[k]:SECT[k].hm;
+const secDm=(k,t)=>t?SECT[4].dm*ASC[t].dm*ASC_D[k]:SECT[k].dm;
+const secCm=(k,t)=>SECT[k].cm*(t?ASC[t].cm:1);
+// Best waves and cleared sectors of a tier. Tier 0 lives in save.sb and save.clr, the others in save.at.
+const tier=(t=save.asc)=>t?save.at[t]||(save.at[t]={sb:{},clr:{}}):save;
+const ascDone=t=>!!tier(t).clr[4];
 
 // ---------- Milestones ----------
 const MS=[
@@ -493,19 +525,24 @@ const MS=[
  ...[[1,20],[10,100],[50,400]].map(([n,c])=>({id:'b'+n,name:n===1?'Defeat a boss':'Defeat '+n+' bosses',c,ok:g=>g.bosses>=n})),
  ...[[1e3,40],[1e4,200],[1e5,1000],[1e6,4000]].map(([n,c])=>({id:'k'+n,name:'Destroy '+fmt(n)+' shapes',c,ok:g=>g.kills>=n})),
  ...[[50,50],[200,300],[500,900]].map(([n,c])=>({id:'p'+n,name:'Buy '+n+' workshop levels',c,ok:g=>g.perm>=n})),
- ...[[1,60],[2,200],[3,600],[4,1500]].map(([k,c])=>({id:'s'+k,name:'Unlock '+SECT[k].name,c,ok:()=>unlocked(k)})),
+ ...[[1,60],[2,200],[3,600],[4,1500]].map(([k,c])=>({id:'s'+k,name:'Unlock '+SECT[k].name,c,ok:()=>unlocked(k,0)})),
  ...[100,300,900,2000].map((c,k)=>({id:'c'+k,name:'Clear '+SECT[k].name,c,ok:()=>!!save.clr[k]})),
  {id:'sw',name:'Clear '+SECT[4].name+' and win',c:5000,ok:()=>!!save.clr[4]},
+ ...[1,2,3,4,5].map(t=>({id:'a'+t,name:'Complete Ascension '+t,c:10000*t,ok:()=>ascDone(t)})),
 ];
 
 // ---------- Save ----------
-const fresh=()=>({v:1,coins:0,perm:{},best:0,sb:{},clr:{},unl:0,won:null,sector:0,runs:0,kills:0,bosses:0,dealt:0,time:0,ms:{},last:0,set:{spd:1,rush:true,auto:false,nums:true,shake:true,buy:1,music:.6,sfx:.8,autoab:false},t:0});
+const fresh=()=>({v:1,coins:0,perm:{},best:0,sb:{},clr:{},unl:0,won:null,asc:0,ascMax:0,at:{},wc:1,sector:0,runs:0,kills:0,bosses:0,dealt:0,time:0,ms:{},last:0,set:{spd:1,rush:true,auto:false,nums:true,shake:true,buy:1,music:.6,sfx:.8,autoab:false},t:0});
 function fix(s){const f=fresh();s=s&&typeof s==='object'?s:{};const o={...f,...s,perm:{...(s.perm||{})},ms:{...(s.ms||{})},sb:{...(s.sb||{})},clr:{...(s.clr||{})},set:{...f.set,...(s.set||{})}};
   delete o.set.speed;if(!SPEEDS.includes(o.set.spd))o.set.spd=1; // before 0.17.0 'speed' was 1-4, and 4 is now 1×
   if(o.perm.offline){for(let k=0;k<o.perm.offline;k++)o.coins+=Math.ceil(6*1.17**k);delete o.perm.offline}
   if(o.perm.regen){for(let k=0;k<o.perm.regen;k++)o.coins+=Math.ceil(4*1.17**k);delete o.perm.regen}
   if(!s.sb&&o.best)o.sb={0:o.best};if(!(o.sector>=0&&o.sector<5))o.sector=0;
   if(!s.clr){o.unl=0;while(o.unl<4&&(o.sb[o.unl]||0)>=UNLOCK)o.unl++}
+  // 0.23.0: Ascension opens for anyone who has won, and Workshop levels that got cheaper refund the difference once.
+  o.at={};for(let t=1;t<=ASC_N;t++){const a=s.at?.[t];if(a)o.at[t]={sb:{...(a.sb||{})},clr:{...(a.clr||{})}}}
+  if(o.clr[4]&&!(o.ascMax>0))o.ascMax=1;if(!(o.asc>=0&&o.asc<=o.ascMax))o.asc=0;
+  if(!s.wc){for(const u of UPS)if(u.max&&!u.wg)for(let k=WC_K;k<(o.perm[u.id]||0);k++)o.coins+=Math.ceil(u.wc*1.17**k)-wsPrice(u,k);o.wc=1}
   return o}
 let save=fresh();
 try{const r=localStorage.getItem(KEY);if(r)save=fix(JSON.parse(r))}catch(e){}
@@ -878,7 +915,7 @@ const lvTxt=(L,m)=>'Lv '+L+(m<Infinity?'/'+Math.ceil(m):'');
 const st=id=>{const u=U[id];return u.v(Math.min(lvl(id),cap(u)))};
 const permSt=id=>{const u=U[id];return u.v(Math.min(save.perm[id]||0,cap(u)))};
 const runCost=(u,k=run.lv[u.id]||0)=>Math.ceil(u.c0*u.g**k);
-const wsCost=u=>{const k=save.perm[u.id]||0;return Math.ceil(u.wc*(u.wg||1.17)**k)};
+const wsCost=u=>wsPrice(u,save.perm[u.id]||0);
 
 const TYPES={
  sq:{sides:4,hp:1,spd:.085,dmg:1,r:.032,cash:1,col:'#ff6b4a',rot:0},
@@ -901,24 +938,28 @@ const BSP=.42,TR=.095,WL=20,OC_CD=50,OC_T=8,NOVA_CD=40;
 // Balance knobs: enemy health growth (hg, hg2 after wave 10, hg3 after wave 20, hl), enemy damage growth (dg, dg2 after wave 12), cash growth, Nova damage and knockback,
 // weapon damage scale (wd) and how much weapons grow with main gun fire power (wf), boss size (bs) and boss health (bh).
 const K={hg:1.16,hg2:1.305,hg3:1.22,hl:.06,dg:1.1,dg2:1.05,cg:1.06,nova:4,nk:.1,oc:2,wd:1,wf:.57,bs:1.5,bh:1.6,
-  fb:[5,5,11,8,2.5],fs:1.25}; // final boss: health multiplier per sector, and size
+  fb:[5,5,11,8,2.5],fs:1.25, // final boss: health multiplier per sector, and size
+  ft:14, // final boss: fewest seconds at 1× it takes to wear down, however strong the tower is
+  fd:.6, // final boss damage: its fights are long, so each hit is lighter
+  el:.08,eh:4}; // Ascension elites: how often, and their health
 const hpm=w=>5*K.hg**(Math.min(w,10)-1)*K.hg2**Math.max(0,Math.min(w,20)-10)*K.hg3**Math.max(0,w-20)*(1+K.hl*(w-1));
 const dmm=w=>1.6*K.dg**(Math.min(w,12)-1)*K.dg2**Math.max(0,w-12)*(1+.03*(w-1));
 const cashm=w=>2*K.cg**(w-1)*(1+.1*(w-1));
 
 function newRun(){
-  run={sec:save.sector,wave:1,waveT:0,spawned:0,quota:0,cash:permSt('start'),lv:{},hp:0,en:[],sh:[],es:[],fx:[],txt:[],rings:[],kills:0,coins:0,bosses:0,dealt:0,
+  run={sec:save.sector,asc:save.asc,wave:1,waveT:0,spawned:0,quota:0,cash:permSt('start'),lv:{},hp:0,en:[],sh:[],es:[],fx:[],txt:[],rings:[],kills:0,coins:0,bosses:0,dealt:0,
     fireCd:0,pulseCd:5,autoT:0,wp:{},wpn:[],emp:{},mods:{},cs:null,ms:[],orbs:[],bolts:[],booms:[],beams:[],pick:null,eid:0,src:{},evo:{},rr:2,slow:0,inv:0,ls:false,rec:0,vol:0,ang:-Math.PI/2,over:false,shake:0,hurt:0,time:0,ocT:0,ocCd:0,novaCd:0,banner:null,swarm:false};
   run.hp=st('hp');startWave();
+  if(run.asc)run.banner={s:ASC[run.asc].name,sub:'Ascension '+run.asc,life:3,col:'#f3efff'};
   if(save.runs===0)run.banner={s:innerWidth>innerHeight?'Tap upgrades on the right to get stronger':'Tap upgrades below to get stronger',life:7,col:'#f3efff',small:true};
 }
 function startWave(){
   const R=run;R.waveT=0;R.spawned=0;
   R.swarm=R.wave>=5&&R.wave%5===0&&R.wave%10!==0;
   R.quota=Math.min(R.swarm?110:70,Math.floor((7+R.wave*1.5)*(R.swarm?1.6:1)));
-  if(R.wave===UNLOCK){R.swarm=false;R.quota=Math.floor(R.quota*.4);const k=finBoss(R.sec),e=spawn(k);e.fin=1;e.hp=e.mhp*=K.fb[R.sec];e.r*=K.fs;e.cash*=3;e.spd*=.6;
+  if(R.wave===UNLOCK){R.swarm=false;R.quota=Math.floor(R.quota*.4);const k=finBoss(R.sec),e=spawn(k);e.fin=1;e.hp=e.mhp*=K.fb[R.asc?4:R.sec];e.bud=0;e.r*=K.fs;e.cash*=3;e.spd*=.6;
     R.banner={s:BOSSNAME[k],sub:'Final boss',life:3.6,col:TYPES[k].col};R.shake=.6;sfx('boss');sfx('swarm')}
-  else if(R.wave%10===0){const [A,B]=SECT[R.sec].bosses,first=R.wave%20===0?B:A;spawn(first);if(R.wave>=40)spawn(first===A?B:A);
+  else if(R.wave%10===0){const [A,B]=SECT[R.sec].bosses,first=R.wave%20===0?B:A;spawn(first);if(R.wave>=40||R.asc>=4)spawn(first===A?B:A);
     R.banner={s:BOSSNAME[first],life:2.8,col:TYPES[first].col};sfx('boss')}
   else if(R.swarm){R.banner={s:'Swarm!',life:2.2,col:'#ffcf6b'};sfx('swarm')}
   if(R.wave%PICK_EVERY===0)openPick();
@@ -964,9 +1005,10 @@ function pickType(w,sw){
   for(const [k,v] of t){if((s-=v)<0)return k}return'sq';
 }
 function spawn(k,x,y){
-  const T=TYPES[k],w=run.wave,a=Math.random()*Math.PI*2,SE=SECT[run.sec],h=hpm(w)*T.hp*SE.hm*(T.boss?K.bh:1);
+  const T=TYPES[k],w=run.wave,a=Math.random()*Math.PI*2,SE=SECT[run.sec],t=run.asc||0,small=k==='mini'||k==='shard',el=t>0&&!T.boss&&!small&&w>=3&&Math.random()<K.el,
+    h=hpm(w)*T.hp*secHm(run.sec,t)*(T.boss?K.bh:1)*(el?K.eh:1);
   const mv=T.mv||(T.boss||k==='mini'||k==='shard'?'straight':T.ranged?(SE.mv.orbit&&w>=4?'orbit':'straight'):pickMove(w));
-  const e={id:++run.eid,k,x:x??Math.cos(a)*1.06,y:y??Math.sin(a)*1.06,hp:h,mhp:h,spd:T.spd*(1+Math.min(.6,w*.006)),dmg:dmm(w)*T.dmg*SE.dm,r:T.r*(T.boss?K.bs:1),cash:T.cash*cashm(w),atk:.4,fire:1,sum:2.5,rot:Math.random()*6,flash:-1,
+  const e={id:++run.eid,k,x:x??Math.cos(a)*1.06,y:y??Math.sin(a)*1.06,hp:h,mhp:h,spd:T.spd*(1+Math.min(.6,w*.006))*(t>1&&!T.boss?1.25:1),dmg:dmm(w)*T.dmg*secDm(run.sec,t)*(el?1.5:1),r:T.r*(T.boss?K.bs:el?1.35:1),cash:T.cash*cashm(w)*(el?6:1),el,atk:.4,fire:1,sum:2.5,rot:Math.random()*6,flash:-1,
     mv,dir:Math.random()<.5?-1:1,ph:Math.random()*6.28,orb:T.ranged?.5:.5+Math.random()*.2,ot:T.orbitT||3+Math.random()*4,mt:Math.random()*2,blk:4,shT:0};
   run.en.push(e);return e;
 }
@@ -999,23 +1041,27 @@ function hitTower(d,e){
 // Final boss: at two thirds and one third health it guards for a moment, falls back, calls shapes and speeds up.
 function finPhase(e){
   const R=run,d=Math.hypot(e.x,e.y)||1,nd=Math.max(d,Math.min(.9,d+.3)),kinds=['sq','tri','hex','pent'];e.fin++;e.gd=3;e.vol=2;e.spd*=1.25;e.x*=nd/d;e.y*=nd/d;e.lx=undefined;
+  if(R.asc>=4&&e.fin===3)spawn(SECT[R.sec].bosses.find(b=>b!==e.k));
   for(let i=0;i<4+e.fin*3&&R.en.length<140;i++){const a=i*6.283/(4+e.fin*3);spawn(kinds[i%(e.fin+1)],Math.cos(a)*1.04,Math.sin(a)*1.04)}
   R.slow=.35;R.shake=Math.min(1,R.shake+.6);R.banner={s:e.fin>2?'Enraged!':'It fights back!',life:1.8,col:TYPES[e.k].col};sfx('boss');
   R.rings.push({r:e.r,life:.9,col:RG(TYPES[e.k].col),w:9,x:e.x,y:e.y},{r:e.r*.5,life:.7,col:'255,255,255',w:5,x:e.x,y:e.y});
 }
 // The final boss is down: clear the arena, save the clear at once, and show the victory screen the first time.
 function finDown(e){
-  const R=run,k=R.sec,first=!save.clr[k];R.inv=Math.max(R.inv||0,8);R.es=[];R.won=true;R.slow=first?1.6:.8;R.shake=1;sfx('nova');sfx('win');
+  const R=run,k=R.sec,t=R.asc||0,TI=tier(t),first=!TI.clr[k];R.inv=Math.max(R.inv||0,8);R.es=[];R.won=true;R.slow=first?1.6:.8;R.shake=1;sfx('nova');sfx('win');
   R.banner={s:SECT[k].name+' cleared!',life:2.6,col:'#ffcf6b'};
   R.rings.push({r:.05,life:1.3,col:'255,207,107',w:14,x:e.x,y:e.y},{r:TR,life:1.1,col:'255,255,255',w:8});
   for(const o of R.en.slice())if(!o.dead&&o!==e){o.dead=true;kill(o)}
   R.en=R.en.filter(o=>!o.dead);
-  if(first){const g=save.coins;save.clr[k]=1;if(k===4)save.won={time:save.time+R.time,runs:save.runs+1,kills:save.kills+R.kills,bosses:save.bosses+R.bosses,t:Date.now()};checkMs();R.winC=save.coins-g;persist();R.vicT=1.7}
+  if(first){const g=save.coins;TI.clr[k]=1;if(k===4)save.ascMax=Math.max(save.ascMax,Math.min(ASC_N,t+1));if(k===4&&!t)save.won={time:save.time+R.time,runs:save.runs+1,kills:save.kills+R.kills,bosses:save.bosses+R.bosses,t:Date.now()};checkMs();R.winC=save.coins-g;persist();R.vicT=1.7}
 }
 function hurt(e,d,crit,silent){
   if(e.cold&&run.cs)d*=1+run.cs.frost;
   if(e.shOn)d*=.15;
-  if(e.fin){if(e.gd>0)return;const f=e.mhp*(3-e.fin)/3;if(e.fin<3&&e.hp-d<=f){d=Math.max(0,e.hp-f);finPhase(e)}}
+  if(e.fin){if(e.gd>0)return;
+    // However strong the tower, a final boss can only lose health so fast (K.ft). step() refills e.bud.
+    d=Math.min(d,e.bud||0);if(d<=0)return;e.bud-=d;
+    const f=e.mhp*(3-e.fin)/3;if(e.fin<3&&e.hp-d<=f){d=Math.max(0,e.hp-f);finPhase(e)}}
   {const v=Math.min(d,Math.max(0,e.hp)),f=e.cold&&run.cs?run.cs.frost/(1+run.cs.frost):0,Q=run.src||(run.src={});run.dealt+=v;Q[dsrc]=(Q[dsrc]||0)+v*(1-f);if(f)Q.cryo=(Q.cryo||0)+v*f}
   e.hp-=d;if(!silent&&e.flash<-.25)e.flash=.08;
   if(!silent)sfx('hit');
@@ -1025,10 +1071,10 @@ function hurt(e,d,crit,silent){
 }
 function kill(e){
   const T=TYPES[e.k];run.kills++;run.cash+=e.cash*st('cash');
-  if(T.boss){const c=Math.ceil(run.wave/2*(e.fin?4:1)*st('coin')*SECT[run.sec].cm);run.coins+=c;run.bosses++;floatText(e.x,e.y,'+'+c+' ◆','#6ee7c8');sfx('bigkill');sfx('coin');
+  if(T.boss){const c=Math.ceil(run.wave/2*(e.fin?4:1)*st('coin')*secCm(run.sec,run.asc));run.coins+=c;run.bosses++;floatText(e.x,e.y,'+'+c+' ◆','#6ee7c8');sfx('bigkill');sfx('coin');
     run.slow=.55;run.shake=1;run.rr=(run.rr||0)+1;run.rings.push({r:e.r,life:.9,col:'255,255,255',w:9,x:e.x,y:e.y},{r:e.r*.5,life:.8,col:'255,207,107',w:5,x:e.x,y:e.y})}
   else if(T.bar)sfx('bigkill');else sfx('kill');
-  if(T.split)for(let i=0;i<2;i++)spawn('mini',e.x+(Math.random()-.5)*.05,e.y+(Math.random()-.5)*.05);
+  if(T.split||e.k==='sq'&&run.asc>=3&&run.en.length<140)for(let i=0;i<2;i++)spawn('mini',e.x+(Math.random()-.5)*.05,e.y+(Math.random()-.5)*.05);
   if(T.shatter)for(let i=0;i<3;i++){const a=i*2.09;spawn('shard',e.x+Math.cos(a)*.06,e.y+Math.sin(a)*.06)}
   const n=T.boss?36:8;
   for(let i=0;i<n&&run.fx.length<320;i++){const a=Math.random()*6.28,s=.15+Math.random()*(T.boss?.9:.5);run.fx.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,col:ecol(e),sz:2+Math.random()*3})}
@@ -1052,7 +1098,7 @@ function step(dt){
   if(R.waveT>=WL&&!(R.wave===UNLOCK&&R.en.some(e=>e.fin&&!e.dead))){
     const bonus=Math.min(R.cash*st('interest'),R.wave*8*cashm(R.wave));
     if(bonus>=1){R.cash+=bonus;floatText(0,-.22,'+$'+fmt(bonus)+' interest','#ffcf6b')}
-    const c=Math.ceil((1+R.wave*.35)*st('coin')*SECT[R.sec].cm);R.coins+=c;floatText(0,-.14,'Wave '+R.wave+' cleared  +'+c+' ◆','#6ee7c8');sfx('wave');
+    const c=Math.ceil((1+R.wave*.35)*st('coin')*secCm(R.sec,R.asc));R.coins+=c;floatText(0,-.14,'Wave '+R.wave+' cleared  +'+c+' ◆','#6ee7c8');sfx('wave');
     R.wave++;
     startWave();
   }
@@ -1069,15 +1115,15 @@ function step(dt){
     if(e.bt>0){e.bt-=dt;dsrc='plasma';hurt(e,e.bd*dt,false,true);dsrc='gun';if(e.dead)continue}
     if(T.summon){e.sum-=dt;if(e.sum<=0&&R.en.length<140){e.sum=3;for(let i=0;i<2;i++)spawn('sq',e.x+(Math.random()-.5)*.08,e.y+(Math.random()-.5)*.08)}}
     if(T.brood&&e.ot>0){e.sum-=dt;if(e.sum<=0&&R.en.length<140){e.sum=3.5;for(let i=0;i<3;i++)spawn('tri',e.x+(Math.random()-.5)*.08,e.y+(Math.random()-.5)*.08)}}
-    if(e.gd>0)e.gd-=dt;
-    if(e.fin&&!T.fireballs||e.fin>1){e.vol=(e.vol??3)-dt;if(e.vol<=0&&d<.95){e.vol=4.4-e.fin*.6;sfx('eshot');const n=e.fin>2?2:1;for(let i=-n;i<=n;i++){const a=Math.atan2(-e.y,-e.x)+i*.24;R.es.push({x:e.x,y:e.y,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,dmg:e.dmg*.2,big:true})}}}
-    if(T.fireballs){e.fire-=dt;if(e.fire<=0&&d<.95){e.fire=3.2;sfx('eshot');for(const o of[-.25,0,.25]){const a=Math.atan2(-e.y,-e.x)+o;R.es.push({x:e.x,y:e.y,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,dmg:e.dmg*.6,big:true})}}}
+    if(e.gd>0)e.gd-=dt;else if(e.fin)e.bud=Math.min(e.mhp*.02,(e.bud||0)+e.mhp/(K.ft*TS)*dt);
+    if(e.fin){e.vol=(e.vol??3)-dt;if(e.vol<=0&&d<.95){e.vol=4.4-e.fin*.6;sfx('eshot');const n=e.fin>2?2:1;for(let i=-n;i<=n;i++){const a=Math.atan2(-e.y,-e.x)+i*.24;R.es.push({x:e.x,y:e.y,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,dmg:e.dmg*.2*K.fd,big:true})}}}
+    if(T.fireballs&&!e.fin){e.fire-=dt;if(e.fire<=0&&d<.95){e.fire=3.2;sfx('eshot');for(const o of[-.25,0,.25]){const a=Math.atan2(-e.y,-e.x)+o;R.es.push({x:e.x,y:e.y,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,dmg:e.dmg*.6,big:true})}}}
     if(T.blink){e.blk-=dt;if(e.blk<=0){e.blk=4.5;const a=Math.atan2(e.y,e.x)+(Math.random()<.5?-1:1)*(.8+Math.random()*.8),nd=Math.max(TR+e.r+.05,d-.06);
       R.rings.push({r:e.r,life:.4,col:'223,244,255',x:e.x,y:e.y});e.x=Math.cos(a)*nd;e.y=Math.sin(a)*nd;R.rings.push({r:e.r,life:.4,col:'223,244,255',x:e.x,y:e.y});sfx('zap')}}
     if(T.shield){e.shT=(e.shT+dt)%6;e.shOn=e.shT>3.5}
     const stop=T.ranged?.5:TR+e.r;
     if(e.stun>0)e.stun-=dt;
-    if(d>stop){const v=e.stun>0?0:e.spd*(e.cold?1-cryoSlow:1);let a=Math.atan2(e.y,e.x),nd=d;e.ph+=dt;
+    if(d>stop){const v=e.stun>0?0:e.spd*(e.cold?1-cryoSlow:1)*(R.asc>=5&&!T.boss&&e.hp<e.mhp*.5?1.6:1);let a=Math.atan2(e.y,e.x),nd=d;e.ph+=dt;
       switch(e.mv){
         case'zig':nd-=v*dt;a+=Math.sin(e.ph*3)*1.1*v*dt/Math.max(nd,.2);break;
         case'spiral':nd-=.5*v*dt;a+=e.dir*1.4*v*dt/Math.max(nd,.15);break;
@@ -1086,7 +1132,9 @@ function step(dt){
         default:nd-=v*dt}
       nd=Math.max(stop,nd);e.x=Math.cos(a)*nd;e.y=Math.sin(a)*nd}
     else if(T.ranged){e.fire-=dt;if(e.fire<=0){e.fire=2.2;sfx('eshot');R.es.push({x:e.x,y:e.y,vx:-e.x/d*.55,vy:-e.y/d*.55,dmg:e.dmg})}}
-    else{e.atk-=dt;if(e.atk<=0){e.atk=1;hitTower(e.dmg,e);if(R.over)return}}
+    else{e.atk-=dt;if(e.atk<=0){e.atk=1;hitTower(e.dmg*(e.fin?K.fd:1),e);if(R.over)return;
+      // A final boss slams once, then falls back, so a long fight isn't one endless beating.
+      if(e.fin&&!e.dead){const nd=.75/d;R.rings.push({r:e.r,life:.5,col:RG(TYPES[e.k].col),w:7,x:e.x,y:e.y});e.x*=nd;e.y*=nd;e.lx=undefined}}}
   }
   // enemy shots
   for(const s of R.es){s.x+=s.vx*dt;s.y+=s.vy*dt;if(Math.hypot(s.x,s.y)<TR){s.dead=true;hitTower(s.dmg,null);if(R.over)return}}
@@ -1234,14 +1282,14 @@ function wsBuy(u){
 const SRCN={thorns:'Thorns',pulse:'Shockwave',nova:'Nova'},KILLN={sq:'a square',tri:'a triangle',pent:'a pentagon',hex:'a hexagon',dia:'a diamond',mini:'a mini square',shard:'a prism shard',shot:'enemy fire'};
 function endRun(quit){
   if(!run||run.over)return;run.over=true;
-  const R=run,newBest=R.wave>(save.sb[R.sec]||0);
-  save.sb[R.sec]=Math.max(save.sb[R.sec]||0,R.wave);save.coins+=R.coins;save.best=Math.max(save.best,R.wave);save.runs++;save.kills+=R.kills;save.bosses+=R.bosses;save.dealt+=R.dealt;save.time+=R.time;
+  const R=run,B=tier(R.asc).sb,newBest=R.wave>(B[R.sec]||0);
+  B[R.sec]=Math.max(B[R.sec]||0,R.wave);save.coins+=R.coins;save.best=Math.max(save.best,R.wave);save.runs++;save.kills+=R.kills;save.bosses+=R.bosses;save.dealt+=R.dealt;save.time+=R.time;
   checkMs();persist();
   sfx('over');
   {const Q=Object.entries(R.src||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,6),tot=Object.values(R.src||{}).reduce((a,b)=>a+b,0)||1;
     $('oSrc').innerHTML=Q.length?'<h3>Damage by source</h3>'+Q.map(([k,v])=>`<div style="--c:${WEAP[k]?.col||'#a8a1d6'};--w:${Math.max(2,100*v/Q[0][1])}%"><span>${icon(k,'s')}${WEAP[k]?.name||SRCN[k]||k}</span><i></i><b>${Math.round(100*v/tot)}%</b></div>`).join(''):''}
   const fb=R.en.find(e=>e.fin&&!e.dead);$('oTitle').textContent=R.won&&quit?SECT[R.sec].name+' cleared':quit?'Run ended':'The spire fell';
-  $('oSub').innerHTML=SECT[R.sec].name+' · '+(newBest?'<span class="new">New best wave!</span>':'best wave '+(save.sb[R.sec]||0))+(!quit&&R.killer?' · Finished off by '+(BOSSNAME[R.killer]||KILLN[R.killer]||'a shape'):'')+(fb?'<br><b style="color:var(--gold)">'+BOSSNAME[fb.k]+' had '+Math.max(1,Math.round(100*fb.hp/fb.mhp))+'% health left</b>':'');
+  $('oSub').innerHTML=SECT[R.sec].name+(R.asc?' · Ascension '+R.asc:'')+' · '+(newBest?'<span class="new">New best wave!</span>':'best wave '+(B[R.sec]||0))+(!quit&&R.killer?' · Finished off by '+(BOSSNAME[R.killer]||KILLN[R.killer]||'a shape'):'')+(fb?'<br><b style="color:var(--gold)">'+BOSSNAME[fb.k]+' had '+Math.max(1,Math.round(100*fb.hp/fb.mhp))+'% health left</b>':'');
   $('oWave').textContent=R.wave;$('oKills').textContent=fmt(R.kills);$('oCoins').textContent='+'+fmt(R.coins);
   $('oTime').textContent=clock(R.time/TS);$('oDmg').textContent=fmt(R.dealt);$('oBoss').textContent=R.bosses;
   if(quit){show('over');return}
@@ -1396,6 +1444,9 @@ function drawEnemy(c,e,x,y,r,t){
     const a=Math.atan2(CY-y,CX-x),ex=x+Math.cos(a)*r*.16,ey=y+Math.sin(a)*r*.16;
     glow(c,x,y,r*.55,RG(col),.7+.2*Math.sin(t*5));c.fillStyle='#fff';c.beginPath();c.arc(ex,ey,r*.24,0,6.283);c.fill();c.fillStyle=light(col,-.2);c.beginPath();c.arc(ex+Math.cos(a)*r*.05,ey+Math.sin(a)*r*.05,r*.15,0,6.283);c.fill();c.fillStyle='#0b0720';c.beginPath();c.arc(ex+Math.cos(a)*r*.08,ey+Math.sin(a)*r*.08,r*.07,0,6.283);c.fill()}
   else c.drawImage(s,x-w/2,y-w/2,w,w);
+  if(e.el){c.strokeStyle='#ffcf6b';c.lineWidth=2.5;c.beginPath();c.arc(x,y,r*1.3,0,6.283);c.stroke();
+    c.fillStyle='#ffcf6b';c.beginPath();for(const[a,b]of[[-.6,-1.35],[-.7,-1.95],[-.3,-1.65],[0,-2.1],[.3,-1.65],[.7,-1.95],[.6,-1.35]])c.lineTo(x+a*r,y+b*r);c.fill()}
+  if(run?.asc>=5&&!T.boss&&e.hp<e.mhp*.5){c.strokeStyle='rgba(255,60,60,.9)';c.lineWidth=2;c.beginPath();c.arc(x,y,r*1.15,0,6.283);c.stroke()}
   if(e.fin){c.save();c.translate(x,y);c.rotate(-t*.6);c.lineWidth=3;c.strokeStyle='#ffcf6b';c.setLineDash([r*.5,r*.285]);c.beginPath();c.arc(0,0,r*1.55,0,6.283);c.stroke();c.setLineDash([]);
     c.fillStyle='#ffcf6b';for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.beginPath();c.moveTo(r*1.45,-r*.12);c.lineTo(r*1.85,0);c.lineTo(r*1.45,r*.12);c.fill()}c.restore();
     if(e.gd>0){c.globalAlpha=.25+.2*Math.sin(t*14);c.fillStyle='#fff';c.beginPath();c.arc(x,y,r*1.5,0,6.283);c.fill();c.globalAlpha=1}}
@@ -1612,18 +1663,24 @@ function refreshShop(){
     b.querySelector('.c').textContent='◆'+fmt(c);b.classList.toggle('no',save.coins<c);b.classList.remove('max')}
 }
 function refreshMenu(){
-  const k=save.sector,SE=SECT[k],ok=unlocked(k);if(!run)applyTheme(k);
+  const k=save.sector,SE=SECT[k],ok=unlocked(k),t=save.asc,TI=tier();if(!run)applyTheme(k);
   $('secName').textContent=SE.name+'  '+(k+1)+'/5';
-  $('secInfo').textContent=ok?SE.blurb+' Best wave '+(save.sb[k]||0)+' · coins ×'+SE.cm:'Locked: defeat '+BOSSNAME[finBoss(k-1)]+' in '+SECT[k-1].name;
-  $('secGoal').textContent=!ok?'':save.clr[k]?'★ Cleared. Endless from wave '+(UNLOCK+1):'Goal: '+BOSSNAME[finBoss(k)]+', wave '+UNLOCK;
+  $('secInfo').textContent=ok?SE.blurb+' Best wave '+(TI.sb[k]||0)+' · coins ×'+(+secCm(k,t).toFixed(1)):'Locked: defeat '+BOSSNAME[finBoss(k-1)]+' in '+SECT[k-1].name;
+  $('mTag').hidden=save.ascMax>0;$('bAsc').hidden=!(save.ascMax>0);$('bAsc').textContent=t?'★ Ascension '+t+': '+ASC[t].name:'★ Ascension: off';
+  $('secGoal').textContent=!ok?'':TI.clr[k]?'★ Cleared. Endless from wave '+(UNLOCK+1):'Goal: '+BOSSNAME[finBoss(k)]+', wave '+UNLOCK;
   $('secMap').innerHTML=mapHtml(k);
   $('bPlay').disabled=!ok;$('bPlay').textContent=ok?'Play':'Locked';
   $('mBest').textContent=save.best;$('mCoins').textContent=fmt(save.coins);$('mRuns').textContent=save.runs}
 // The road through the five sectors: cleared, open or locked. Tap one to select it.
-const mapHtml=k=>SECT.map((S,i)=>`<button data-k="${i}" class="${save.clr[i]?'clr':unlocked(i)?'':'lock'}${i===k?' on':''}" style="--c:${S.col.sq};--d:${S.ui[3]}" aria-label="${S.name}${save.clr[i]?', cleared':unlocked(i)?'':', locked'}">${save.clr[i]?'★':i+1}</button>`).join('');
+const mapHtml=(k,t=save.asc)=>SECT.map((S,i)=>`<button data-k="${i}" class="${tier(t).clr[i]?'clr':unlocked(i,t)?'':'lock'}${i===k?' on':''}" style="--c:${S.col.sq};--d:${S.ui[3]}" aria-label="${S.name}${tier(t).clr[i]?', cleared':unlocked(i,t)?'':', locked'}">${tier(t).clr[i]?'★':i+1}</button>`).join('');
+// Tier list behind the menu's Ascension button.
+function refreshAsc(){
+  $('ascList').innerHTML=ASC.map((A,t)=>{const open=t<=save.ascMax,n=Object.keys(tier(t).clr).length;
+    return`<button class="opt${t===save.asc?' on':''}" data-t="${t}" style="--c:${t?'#ffcf6b':'#6ee7c8'}"${open?'':' disabled'}><b>${t?t+'. '+A.name:'Normal'}${n>4?' ★':''}</b><span>${A?A.d:'The original five sectors.'}</span><em>${open?n+' of 5 sectors cleared':'Locked: '+(t>1?'complete Ascension '+(t-1):'win the game')}${A?' · coins ×'+A.cm:''}</em></button>`}).join('')}
 function refreshRec(){
   const g=gstats();
-  $('recStats').innerHTML=[...SECT.map((S,k)=>[unlocked(k)?(save.sb[k]||0):'–',S.name]),[fmt(g.kills),'Shapes'],[g.bosses,'Bosses'],[save.runs,'Runs'],[fmt(save.dealt),'Damage'],[clock(save.time/TS),'Play time']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+  $('recHead').textContent=save.asc?'Best waves shown for Ascension '+save.asc:'';$('recHead').hidden=!save.asc;
+  $('recStats').innerHTML=[...SECT.map((S,k)=>[unlocked(k)?(tier().sb[k]||0):'–',S.name]),[fmt(g.kills),'Shapes'],[g.bosses,'Bosses'],[save.runs,'Runs'],[fmt(save.dealt),'Damage'],[clock(save.time/TS),'Play time']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
   $('msList').innerHTML=MS.map(m=>`<div class="ms${save.ms[m.id]?' done':''}"><b>${m.name}</b><span>${save.ms[m.id]?'✓ ':''}◆${fmt(m.c)}</span></div>`).join('');
 }
 function refreshHud(){
@@ -1671,6 +1728,10 @@ $('bPlay').onclick=play;
 function setSector(dk){save.sector=(save.sector+dk+5)%5;sfx('click');persist();refreshMenu();refreshHud()}
 $('secMap').onclick=e=>{const b=e.target.closest('button');if(b)setSector(+b.dataset.k-save.sector)};
 $('sPrev').onclick=()=>setSector(-1);$('sNext').onclick=()=>setSector(1);$('bAgain').onclick=play;
+$('bAsc').onclick=()=>{sfx('click');refreshAsc();show('asc')};
+$('bAscBack').onclick=()=>{sfx('click');show('menu')};
+$('ascList').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;const t=+b.dataset.t;
+  if(t!==save.asc){save.asc=t;save.sector=0;while(save.sector<4&&tier().clr[save.sector])save.sector++;persist()}sfx('click');refreshMenu();refreshHud();show('menu')};
 let shopFrom='menu',setFrom='menu';
 function openShop(from){sfx('click');shopFrom=from;buildUps($('shopUps'),shopTab,true);refreshShop();show('shop')}
 $('bShop').onclick=()=>openShop('menu');$('bOverShop').onclick=()=>openShop('over');
@@ -1706,20 +1767,20 @@ $('bAuto').onclick=()=>{save.set.auto=!save.set.auto;persist();refreshCtl();sfx(
 $('bBuy').onclick=()=>{const o=[1,10,'max'];save.set.buy=o[(o.indexOf(save.set.buy)+1)%3];persist();refreshCtl();refreshRunUps();sfx('click')};
 $('bOc').onclick=()=>{if(!useOc())sfx('nope');refreshHud()};
 $('bNova').onclick=()=>{if(!useNova())sfx('nope');refreshHud()};
-function doPause(){if(!run||run.over||run.pick)return;paused=true;$('pInfo').textContent='Wave '+run.wave+' · '+fmt(run.kills)+' kills · +'+fmt(run.coins)+' coins this run';show('pause')}
+function doPause(){if(!run||run.over||run.pick)return;paused=true;$('pInfo').textContent=(run.asc?'Ascension '+run.asc+' · ':'')+'Wave '+run.wave+' · '+fmt(run.kills)+' kills · +'+fmt(run.coins)+' coins this run';show('pause')}
 // Victory screen, the first time a sector is cleared. The run is paused behind it while fireworks play.
 function showWin(){
-  const R=run,k=R.sec,B=BOSSNAME[finBoss(k)],W=save.won,end=k===4&&W;paused=true;R.fw=0;R.banner=null;$('toast').innerHTML='';
-  $('wTitle').textContent=end?'You won!':SECT[k].name+' cleared';
-  $('wSub').textContent=end?B+' has fallen and every shape has scattered. The spire stands.':B+' has fallen. '+SECT[k+1].name+' is open.';
-  $('wMap').innerHTML=mapHtml(k);
+  const R=run,k=R.sec,t=R.asc||0,B=BOSSNAME[finBoss(k)],W=save.won,end=k===4&&W&&!t,nt=k===4&&t<ASC_N?t+1:0;paused=true;R.fw=0;R.banner=null;$('toast').innerHTML='';
+  $('wTitle').textContent=end?'You won!':k===4?'Ascension '+t+' complete':SECT[k].name+' cleared';
+  $('wSub').textContent=end?B+' has fallen. The spire stands. Ascension 1 is open: harder sectors, more coins, same Workshop.':k===4?(nt?'Ascension '+nt+' is open. '+ASC[nt].name+': '+ASC[nt].d:'That was the last tier. Nothing in the five sectors can stop you now.'):B+' has fallen. '+SECT[k+1].name+' is open.';
+  $('wMap').innerHTML=mapHtml(k,t);
   $('wStats').innerHTML=(end?[[clock(W.time/TS),'Total time'],[W.runs,'Runs'],[fmt(W.kills),'Shapes'],[W.bosses,'Bosses'],[fmt(save.dealt+R.dealt),'Damage'],['+'+fmt(R.winC||0),'Coins']]:[[clock(R.time/TS),'Time'],[fmt(R.kills),'Shapes'],['+'+fmt(R.winC||0),'Coins']]).map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
-  $('bNext').hidden=k===4;if(k<4)$('bNext').textContent='Play '+SECT[k+1].name;$('bFinish').parentElement.style.gridTemplateColumns=k===4?'1fr':'';
+  $('bNext').hidden=k===4&&!nt;$('bNext').textContent=k<4?'Play '+SECT[k+1].name:'Ascension '+nt;$('bFinish').parentElement.style.gridTemplateColumns=k===4&&!nt?'1fr':'';
   show('win');
 }
 $('bKeep').onclick=()=>{sfx('click');paused=false;show('')};
 $('bFinish').onclick=()=>{paused=false;endRun(true)};
-$('bNext').onclick=()=>{const k=run.sec+1;paused=false;endRun(true);save.sector=k;persist();play()};
+$('bNext').onclick=()=>{const up=run.sec===4,k=up?0:run.sec+1,t=(run.asc||0)+(up?1:0);paused=false;endRun(true);save.asc=Math.min(t,save.ascMax);save.sector=k;persist();play()};
 $('bPause').onclick=()=>{sfx('click');doPause()};
 $('bResume').onclick=()=>{sfx('click');paused=false;show('')};
 $('bQuit').onclick=()=>{paused=false;endRun(true)};
@@ -1792,19 +1853,27 @@ function start(d){
   d=d||{};
   if(d.save&&(d.save.t||0)>=(save.t||0))save=fix(d.save);
   buildUps($('runUps'),runTab,false);buildUps($('shopUps'),shopTab,true);
-  if(d.run&&d.run.lv){run={...d.run};run.sec=run.sec||0;applyTheme(run.sec);run.en=(run.en||[]).filter(e=>!e.dead);run.rings=run.rings||[];for(const k of['wpn','ms','orbs','bolts','booms','beams'])run[k]=run[k]||[];run.wp=run.wp||{};run.emp=run.emp||{};run.mods=run.mods||{};run.eid=run.eid||1e6;refreshAll();if(run.pick)showPick();else doPause()}
+  if(d.run&&d.run.lv){run={...d.run};run.sec=run.sec||0;run.asc=run.asc||0;applyTheme(run.sec);run.en=(run.en||[]).filter(e=>!e.dead);run.rings=run.rings||[];for(const k of['wpn','ms','orbs','bolts','booms','beams'])run[k]=run[k]||[];run.wp=run.wp||{};run.emp=run.emp||{};run.mods=run.mods||{};run.eid=run.eid||1e6;refreshAll();if(run.pick)showPick();else doPause()}
   else{refreshAll();show('menu')}
   resize();requestAnimationFrame(t=>{last=t;frame(t)});
 }
 self.claude?.hot?.ready?self.claude.hot.ready(start):start(self.claude?.hot?.data??{});
 
 // Balance simulator, only with ?sim in the URL. See tools/sim.js and README.md.
-if(location.search.includes('sim')){window.__K=K;window.__sim=(coins,cap=300,o={})=>{
-  save=fresh();save.coins=coins;save.set.auto=true;save.set.autoab=!o.noAb;
-  for(;;){let b=null,bc=Infinity;for(const u of UPS){if(u.w||(save.perm[u.id]||0)>=cap_(u))continue;const c=wsCost(u);if(c<bc){bc=c;b=u}}if(!b||bc>save.coins)break;wsBuy(b)}
-  save.sector=o.sec||0;newRun();applyTheme(run.sec);let n=0;while(!run.over&&run.wave<cap&&n<3e6){if(run.pick){if(o.noWpn)run.pick=null;else choose(Math.floor(Math.random()*run.pick.opts.length))}step(1/30);n++}
-  const out={wave:run.wave,wpn:run.wpn.join(','),perm:Object.values(save.perm).reduce((a,b)=>a+b,0)};run.over=true;return out}}
-const cap_=u=>u.max??Infinity;
+if(location.search.includes('sim')){window.__K=K;window.__ASC=ASC;
+  const spend=()=>{for(;;){let b=null,bc=Infinity;for(const u of UPS){if(u.w||(save.perm[u.id]||0)>=wsMax(u))continue;const c=wsCost(u);if(c<bc){bc=c;b=u}}if(!b||bc>save.coins)break;wsBuy(b)}};
+  // One auto run with the current save. o: cap (wave to stop at), noWpn.
+  const auto=o=>{newRun();applyTheme(run.sec);let n=0,b0=0,b1=0;const R=run;while(!R.over&&R.wave<(o.cap||300)&&n<3e6){if(R.pick){if(o.noWpn)R.pick=null;else choose(Math.floor(Math.random()*R.pick.opts.length))}
+      if(!b0&&R.wave===UNLOCK)b0=R.time;step(1/30);if(R.won&&!b1){b1=R.time;if(o.stopWin)break}n++}
+    return{wave:R.wave,won:!!R.won,boss:b1?(b1-b0)/TS:0,hp:R.hp/st('hp'),coins:R.coins,min:R.time/TS/60,wpn:R.wpn.join(',')}};
+  window.__sim=(coins,cap=300,o={})=>{save=fresh();save.coins=coins;save.set.auto=true;save.set.autoab=!o.noAb;spend();if(o.perm)save.perm={...o.perm};
+    save.asc=save.ascMax=o.asc||0;save.sector=o.sec||0;const out=auto({cap,...o});out.perm=Object.values(save.perm).reduce((a,b)=>a+b,0);run.over=true;return out};
+  // A whole playthrough from a save: play the next uncleared sector, bank the coins, spend them, repeat. Returns one row per clear.
+  window.__camp=(s,toAsc=5,maxRuns=400)=>{save=fix(s||fresh());save.set.auto=save.set.autoab=true;spend();const rows=[];let n=0,min=0,from=0;
+    while(n<maxRuns){let t=0;while(t<=toAsc&&ascDone(t))t++;if(t>toAsc)break;save.ascMax=Math.max(save.ascMax,t);save.asc=t;let k=0;while(tier().clr[k])k++;save.sector=k;
+      const o=auto({});n++;min+=o.min;if(!run.over)endRun(true);spend();
+      if(o.won){rows.push({asc:t,sec:k,tries:n-from,runs:n,min:Math.round(min),boss:+o.boss.toFixed(1),coins:o.coins,maxed:UPS.filter(u=>u.max&&(save.perm[u.id]||0)>=u.max).length});from=n}}
+    return{rows,n,perm:save.perm}}}
 
 // Offline support for the home-screen version (GitHub Pages only).
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});

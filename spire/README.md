@@ -27,6 +27,7 @@ version.
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | Home-screen app manifest and icons. |
 | `tools/smoke.js` | Smoke test on the iPhone 16 Pro screen, portrait and landscape. |
 | `tools/sim.js` | Balance simulator: plays full auto runs and prints the waves reached. |
+| `tools/campaign.js` | Playthrough simulator: plays the whole game, Ascensions included, and prints tries per sector. Can start from a save code. |
 
 The repo root also has `.nojekyll`, so Pages serves the files as they are.
 The rest of the repo is the owner's data science portfolio (notebooks); leave
@@ -113,6 +114,16 @@ headers, in this order:
 - `unlocked(k)` needs the previous sector cleared. `save.unl` keeps sectors open for saves from before 0.22.0 (set once in `fix`).
 - Tune with `K.fb` (boss health per sector) and `K.fs` (size). Targets: a new tower with a little Health beats The Warden, and a tower that dies around wave 32 in Solar Core beats The Eclipse about three times in four.
 
+- **Fight length (0.23.0):** `K.ft` is the fewest seconds at 1× a final boss lasts. `step` refills `e.bud`, the health it may lose, and `hurt` spends it. Flat health can't do this job: enough to slow a strong tower walls a new one. Because fights are long, a final boss slams once and falls back, and `K.fd` scales its damage. Every final boss uses the same volley; the Forge's normal fireballs are off then, or it hits twice as hard as the rest.
+
+## Ascension (0.23.0)
+
+- `ASC` lists the tiers (0 is the normal game). `h` and `dm` are relative to normal Solar Core and are spread over the sectors by `ASC_S` and `ASC_D`; `cm` multiplies the sector's coins. Read them through `secHm`, `secDm` and `secCm`, never `SECT[k].hm` directly.
+- `save.asc` is the chosen tier, `save.ascMax` the highest open one, `run.asc` the tier of the current run. `tier(t)` returns the `sb` and `clr` of a tier: tier 0 is `save` itself, the others live in `save.at[t]`.
+- Twists check the tier: elites (`e.el`), Rush and boss pairs in `spawn` and `startWave`, Splitters in `kill`, the called-in boss in `finPhase`, Fury in `step`.
+- Weapon picks stay at one every 3 waves. The owner turned down more frequent picks because they break the flow.
+- Balance with `node spire/tools/campaign.js 5 130 3 <save code file>`. On full auto with random picks, a tower that has just won clears a tier in roughly 10-25 runs for the first three and 25-40 or more for the last two, and maxes every capped upgrade by about run 35. A new save wins the normal game in about 12-14 runs.
+
 ## Art (0.20.0)
 
 Everything is painted on canvas in the `Art` section; there are no image files.
@@ -137,6 +148,11 @@ Workshop and in-run levels add together. `wsMax(u)` (= `u.max`) limits Workshop
 levels; `cap(u)` limits the total in a run. An upgrade with `capUp` (Range only)
 gains that many extra cap levels per Workshop level: Range tops out at 90m plus
 0.22m per Workshop level, 99m at level 45. Keep it under 100m, the arena edge.
+
+Workshop prices (`wsPrice`): ×1.17 per level. Upgrades with a max switch to ×1.04
+after level 30 (`WC_K`, `WC_G`) so every max is reachable. Upgrades without a max
+keep ×1.17, which is what stops them from running away. `save.wc` marks saves that
+already got the 0.23.0 refund.
 
 ## Balance
 

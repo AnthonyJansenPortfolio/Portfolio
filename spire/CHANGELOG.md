@@ -7,6 +7,21 @@ number, then add an entry at the top of this file.
 Numbering: the last number goes up for fixes (0.6.1 → 0.6.2), the middle
 number for new features (0.6 → 0.7).
 
+## 0.23.0
+
+- **Ascension.** Winning the game now opens five harder tiers. Replay the five sectors with your whole Workshop, for more coins. Each tier adds a twist and keeps the earlier ones:
+  1. **Elites:** some shapes wear a crown. They are bigger, tougher and worth far more cash. Coins ×2.
+  2. **Rush:** shapes move 25% faster. Coins ×3.
+  3. **Splitters:** squares break into two smaller ones. Coins ×4.5.
+  4. **Double trouble:** bosses come in pairs, and final bosses call for help. Coins ×6.5.
+  5. **Fury:** shapes below half health charge at the tower. Coins ×9.
+- Pick a tier with the new Ascension button on the main menu. Each tier keeps its own best waves and cleared sectors. If you have already won, Ascension 1 is open now.
+- **Every Workshop max is within reach.** Upgrades with a max get only slightly more expensive after level 30. Maxing Attack speed from level 31 used to cost 155 million coins and now costs about 160,000.
+- **Refund:** if you paid the old prices for levels past 30, you get the difference back in coins the first time you open this version.
+- **Final bosses put up a fight.** However strong your tower is, a final boss now lasts at least 15 seconds at 1×. They slam the tower and fall back instead of standing on it, and each hit is lighter to match the longer fight.
+- The Forge no longer fires twice as many shots as the other final bosses.
+- New coin rewards for completing each Ascension.
+
 ## 0.22.0
 
 - **You can win now.** Wave 25 in every sector is a final boss: The Warden, The Forge, The Kraken, The Prism and The Eclipse. Beat it to clear the sector and open the next one.
